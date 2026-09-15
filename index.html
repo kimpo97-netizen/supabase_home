@@ -295,6 +295,39 @@
                             <input type="text" id="hardnessDirectInput" inputmode="decimal" placeholder="경도 직접 입력" class="w-full bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-xl p-4 mt-1 focus:bg-toss-blueLight focus:outline-none transition-colors" style="display: none;">
                             <input type="hidden" id="hardnessValue" value="50">
                         </div>
+
+                        <!-- id는 productionQty지만 실제로는 1개(EA)당 생산에 걸리는 시간(초)이다 -->
+                        <div class="grid grid-cols-3 gap-3 mt-3">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[14px] font-semibold text-toss-sub">생산시간</label>
+                                <div class="relative">
+                                    <input type="text" id="productionQty" inputmode="decimal" placeholder="0" class="w-full bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-xl p-4 pr-8 focus:bg-toss-blueLight focus:outline-none transition-colors">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-toss-placeholder pointer-events-none">초</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[14px] font-semibold text-toss-sub">제품무게 (단위/g)</label>
+                                <div class="relative">
+                                    <input type="text" id="productWeight" inputmode="decimal" placeholder="0" class="w-full bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-xl p-4 pr-8 focus:bg-toss-blueLight focus:outline-none transition-colors">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-toss-placeholder pointer-events-none">g</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[14px] font-semibold text-toss-sub">작업 수량</label>
+                                <input type="text" id="workQty" inputmode="decimal" placeholder="0" class="w-full bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-xl p-4 focus:bg-toss-blueLight focus:outline-none transition-colors">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 mt-3 hidden" id="workCalcSummary">
+                            <div class="bg-toss-blueLight rounded-xl p-3 flex flex-col gap-0.5">
+                                <span class="text-[12px] font-semibold text-toss-blue">총 작업시간</span>
+                                <span class="text-[15px] font-bold text-toss-blue" id="calcTotalTime">-</span>
+                            </div>
+                            <div class="bg-toss-blueLight rounded-xl p-3 flex flex-col gap-0.5">
+                                <span class="text-[12px] font-semibold text-toss-blue">총 무게</span>
+                                <span class="text-[15px] font-bold text-toss-blue" id="calcTotalWeight">-</span>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -365,6 +398,10 @@
                                         <div class="flex flex-col gap-2">
                                             <label class="text-[14px] font-semibold text-toss-sub">설정 길이 (mm)</label>
                                             <input type="text" id="cutSetLength" inputmode="decimal" placeholder="0" class="w-full bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-xl p-4 focus:bg-toss-blueLight focus:outline-none transition-colors">
+                                        </div>
+                                        <div class="flex flex-col gap-2">
+                                            <label class="text-[14px] font-semibold text-toss-sub">속도</label>
+                                            <input type="text" id="cutSpeed" inputmode="decimal" placeholder="0" class="w-full bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-xl p-4 focus:bg-toss-blueLight focus:outline-none transition-colors">
                                         </div>
                                         <div class="flex flex-col gap-2">
                                             <label class="text-[14px] font-semibold text-toss-sub">후진 속도</label>
@@ -622,11 +659,42 @@
             };
         }
 
+        /* 사진(images)은 base64로 저장돼 있어 기록이 쌓일수록 용량이 커진다.
+           초기 목록 로딩에서는 사진을 뺀 가벼운 컬럼만 먼저 불러와 화면을 빠르게 띄우고,
+           사진은 별도로 백그라운드에서 불러와 캐시에 채워넣은 뒤 목록을 다시 그린다.
+           사진 화질/용량 자체는 그대로 유지한다 — 로딩 순서만 바꾼 것. */
+        let logsImagesReady = false;
+
         async function refreshLogsCache() {
-            const { data, error } = await sb.from('work_logs').select('*').is('deleted_at', null).order('created_at', { ascending: false });
+            const { data, error } = await sb.from('work_logs')
+                .select('id, type, created_at, title, subtitle, memo, detail, deleted_at')
+                .is('deleted_at', null)
+                .order('created_at', { ascending: false });
             if (error) { console.error('작업 기록 불러오기 실패:', error); return false; }
             logsCache = (data || []).map(mapLogRow);
+            logsImagesReady = false;
+            loadLogImagesInBackground();
             return true;
+        }
+
+        async function loadLogImagesInBackground() {
+            const { data, error } = await sb.from('work_logs').select('id, images').is('deleted_at', null);
+            if (error) { console.error('사진 불러오기 실패:', error); return; }
+            const imagesById = new Map((data || []).map(row => [row.id, row.images || []]));
+            logsCache.forEach(log => {
+                if (imagesById.has(log.id)) log.images = imagesById.get(log.id);
+            });
+            logsImagesReady = true;
+            renderList();
+        }
+
+        /* 상세보기/편집처럼 특정 기록의 사진이 당장 필요한 시점에,
+           아직 백그라운드 로딩이 끝나지 않았다면 그 기록 하나만 즉시 불러온다. */
+        async function ensureLogImages(log) {
+            if (logsImagesReady || (log.images && log.images.length > 0)) return log;
+            const { data, error } = await sb.from('work_logs').select('images').eq('id', log.id).single();
+            if (!error && data) log.images = data.images || [];
+            return log;
         }
 
         async function fetchTrashedLogs() {
@@ -1768,6 +1836,41 @@
             return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
         }
 
+        /* 초 단위 합계를 60초→분, 60분→시간 단위로 자연스럽게 올려서 한눈에 보기 좋게 표시한다. */
+        function formatDuration(totalSeconds) {
+            totalSeconds = Math.round(totalSeconds);
+            if (totalSeconds < 60) return `${totalSeconds}초`;
+            if (totalSeconds < 3600) {
+                const min = Math.floor(totalSeconds / 60);
+                const sec = totalSeconds % 60;
+                return sec > 0 ? `${min}분 ${sec}초` : `${min}분`;
+            }
+            const hour = Math.floor(totalSeconds / 3600);
+            const min = Math.floor((totalSeconds % 3600) / 60);
+            return min > 0 ? `${hour}시간 ${min}분` : `${hour}시간`;
+        }
+
+        /* 그램 단위 합계를 1000g→kg으로 자연스럽게 올려서 한눈에 보기 좋게 표시한다. */
+        function formatWeight(totalGrams) {
+            totalGrams = Math.round(totalGrams * 100) / 100;
+            if (totalGrams < 1000) return `${totalGrams}g`;
+            return `${Math.round((totalGrams / 1000) * 100) / 100}kg`;
+        }
+
+        /* 압출 폼의 "생산시간(1EA당 소요초)" x "작업 수량" = 총 작업시간,
+           "제품무게(1EA당, g)" x "작업 수량" = 총 무게를 계산한다.
+           작성 폼의 실시간 미리보기와 상세보기 화면에서 동일한 로직을 공유해서 사용한다. */
+        function computeWorkTotals(perUnitSeconds, perUnitWeightG, qty) {
+            const q = parseFloat(qty);
+            if (isNaN(q) || q <= 0) return null;
+            const sec = parseFloat(perUnitSeconds);
+            const weight = parseFloat(perUnitWeightG);
+            return {
+                totalTimeText: !isNaN(sec) ? formatDuration(sec * q) : null,
+                totalWeightText: !isNaN(weight) ? formatWeight(weight * q) : null
+            };
+        }
+
         const typeStyleMap = {
             '압출': { badge: 'text-[#00B98D] bg-[#E5F7F2]' },
             '배합': { badge: 'text-toss-blue bg-toss-blueLight' },
@@ -2201,6 +2304,22 @@
                 `;
                 sections += `<div class="grid grid-cols-2 gap-3">${detailField('수축률 (%)', d.수축률)}${detailField('치수값', d.치수값)}</div>`;
                 sections += detailField('경도', d.경도);
+                sections += `<div class="grid grid-cols-3 gap-3">${detailField('생산시간', d.생산량)}${detailField('제품무게 (단위/g)', d.제품무게)}${detailField('작업 수량', d.작업수량)}</div>`;
+                const workTotals = computeWorkTotals(d.생산량, d.제품무게, d.작업수량);
+                if (workTotals) {
+                    sections += `
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-toss-blueLight rounded-xl p-3 flex flex-col gap-0.5">
+                                <span class="text-[12px] font-semibold text-toss-blue">총 작업시간</span>
+                                <span class="text-[15px] font-bold text-toss-blue">${esc(workTotals.totalTimeText || '-')}</span>
+                            </div>
+                            <div class="bg-toss-blueLight rounded-xl p-3 flex flex-col gap-0.5">
+                                <span class="text-[12px] font-semibold text-toss-blue">총 무게</span>
+                                <span class="text-[15px] font-bold text-toss-blue">${esc(workTotals.totalWeightText || '-')}</span>
+                            </div>
+                        </div>
+                    `;
+                }
                 sections += `</div>`;
 
                 sections += `<h2 class="text-[18px] font-bold mb-4 mt-7">설비 세팅</h2>`;
@@ -2228,6 +2347,7 @@
                         sections += `
                             <div class="grid grid-cols-2 gap-3">
                                 ${detailField('설정 길이 (mm)', p.설정길이)}
+                                ${detailField('속도', p.속도)}
                                 ${detailField('후진 속도', p.후진속도)}
                                 ${detailField('롤러 누름', p.롤러누름)}
                                 ${detailField('뜨거울 때', p.뜨거울때)}
@@ -2298,10 +2418,11 @@
             return sections;
         }
 
-        function openDetailView(logId) {
+        async function openDetailView(logId) {
             const logs = loadLogs();
             const log = logs.find(l => l.id === logId);
             if (!log) return;
+            await ensureLogImages(log);
 
             const style = typeStyleMap[log.type] || typeStyleMap['프레스'];
 
@@ -2446,6 +2567,28 @@
                 });
             }
         }
+
+        /* 생산량(1EA)/제품무게/작업 수량 중 하나라도 바뀌면 총 작업시간·총 무게를 실시간으로 다시 계산해 보여준다. */
+        const workCalcSummary = document.getElementById('workCalcSummary');
+        const calcTotalTimeEl = document.getElementById('calcTotalTime');
+        const calcTotalWeightEl = document.getElementById('calcTotalWeight');
+        function updateWorkCalcSummary() {
+            const totals = computeWorkTotals(
+                document.getElementById('productionQty').value,
+                document.getElementById('productWeight').value,
+                document.getElementById('workQty').value
+            );
+            if (!totals) {
+                workCalcSummary.classList.add('hidden');
+                return;
+            }
+            workCalcSummary.classList.remove('hidden');
+            calcTotalTimeEl.textContent = totals.totalTimeText || '-';
+            calcTotalWeightEl.textContent = totals.totalWeightText || '-';
+        }
+        ['productionQty', 'productWeight', 'workQty'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateWorkCalcSummary);
+        });
 
         const materialBrandFilterBtns = document.querySelectorAll('.material-brand-filter-btn');
         const updateMaterialBrandFilterStyles = () => {
@@ -2709,15 +2852,16 @@
             if (memo) memo.value = '';
 
             ['companyName', 'productName', 'moldInnerDia', 'innerDia', 'moldOuterDia', 'outerDia',
-             'lengthVal', 'shrinkageRate', 'dimensionValue', 'extrudeTemp', 'extrudeSpeed',
+             'lengthVal', 'shrinkageRate', 'dimensionValue', 'productionQty', 'productWeight', 'workQty', 'extrudeTemp', 'extrudeSpeed',
              'feedSpeed', 'feedDecel', 'feedReverse', 'feedSingleSpeed',
-             'cutSetLength', 'cutBackSpeed', 'cutRollerPress', 'cutHotHandling',
+             'cutSetLength', 'cutSpeed', 'cutBackSpeed', 'cutRollerPress', 'cutHotHandling',
              'jigSize1', 'jigLengthSetting1', 'jigPercent1', 'jigPress1',
              'jigSize2', 'jigLengthSetting2', 'jigPercent2', 'jigPress2',
              'rollLengthM', 'manualCutLength'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
+            updateWorkCalcSummary();
 
             /* 버튼식 선택 항목들을 기본값으로 되돌린다 (편집 후 새 기록을 작성할 때 값이 남아있지 않도록) */
             const hardnessDirectInput = document.getElementById('hardnessDirectInput');
@@ -2782,6 +2926,11 @@
                     }
                 }
 
+                setVal('productionQty', d.생산량);
+                setVal('productWeight', d.제품무게);
+                setVal('workQty', d.작업수량);
+                updateWorkCalcSummary();
+
                 selectSegment('.extruder-segment-btn', d.사용설비 || '압출기 1호');
                 setVal('extrudeTemp', d.온도);
                 setVal('extrudeSpeed', d.속도);
@@ -2795,6 +2944,7 @@
                 selectSegment('.post-segment-btn', postType);
                 if (postType === '바로커팅') {
                     setVal('cutSetLength', post.설정길이);
+                    setVal('cutSpeed', post.속도);
                     setVal('cutBackSpeed', post.후진속도);
                     setVal('cutRollerPress', post.롤러누름);
                     setVal('cutHotHandling', post.뜨거울때);
@@ -2898,6 +3048,7 @@
                 if (postProcessStep === '바로커팅') {
                     Object.assign(postDetail, {
                         설정길이: fieldVal('cutSetLength'),
+                        속도: fieldVal('cutSpeed'),
                         후진속도: fieldVal('cutBackSpeed'),
                         롤러누름: fieldVal('cutRollerPress'),
                         뜨거울때: fieldVal('cutHotHandling')
@@ -2945,6 +3096,9 @@
                     수축률: fieldVal('shrinkageRate'),
                     치수값: fieldVal('dimensionValue'),
                     경도: document.getElementById('hardnessValue').value,
+                    생산량: fieldVal('productionQty'),
+                    제품무게: fieldVal('productWeight'),
+                    작업수량: fieldVal('workQty'),
                     사용설비: extruder,
                     온도: fieldVal('extrudeTemp'),
                     속도: speed,
