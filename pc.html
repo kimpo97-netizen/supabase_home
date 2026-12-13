@@ -337,6 +337,9 @@
             .ps-head > div[style*="margin-left:auto"] > .ps-btn { padding:7px 12px; font-size:13px; border-radius:10px; flex:none; }
             .ps-head > div[style*="margin-left:auto"] > .ps-btn.pri { order:1; margin-left:auto !important; }
             .ps-head > div[style*="margin-left:auto"] > .ps-btn:not(.pri) { order:3; flex:1 1 100%; background:#F9FAFB; }
+            .ps-head > div[style*="margin-left:auto"] > .ps-btn.ps-imp { order:1; flex:none; margin-left:auto; background:#fff; padding:7px 10px; }
+            .ps-head > div[style*="margin-left:auto"] > .ps-btn.ps-imp ~ .ps-btn.pri { margin-left:0 !important; }
+            .ps-imp-x { display:none; }
             .ps-sched-head > div[style*="margin-left:auto"] > .ps-btn.ps-showdone { order:1; flex:none; margin-left:auto; background:#fff; padding:7px 10px; gap:5px; }
             .ps-sched-head > div[style*="margin-left:auto"] > .ps-btn.ps-showdone.on { background:#E8F3FF; }
             .ps-sched-head > div[style*="margin-left:auto"] > .ps-btn { padding:7px 10px; }
@@ -625,8 +628,11 @@
             #pcTopbar .tb-user:active { background:#F2F4F6 !important; }
             #pcTopbar .tb-user-pos { font-size:11px; font-weight:700; padding:3px 6px; border-radius:6px; background:#E8F3FF; color:#1B64DA; flex-shrink:0; line-height:1.2; }
             #pcTopbar .tb-user.empty .tb-user-name { color:#1B64DA; }
-            .pc-menu { margin-left:-6px !important; color:#191F28; }
-            .pc-menu:hover { background:#F2F4F6; }
+            /* 메뉴 버튼 A안: 회색 둥근 사각, 제목과 간격 */
+            .pc-title-row:has(> .pc-menu) { gap:12px; }
+            .pc-back.pc-menu { width:38px !important; height:38px !important; margin-left:0 !important; border-radius:11px !important; background:#F2F4F6; color:#191F28; }
+            .pc-back.pc-menu svg { width:20px; height:20px; }
+            .pc-back.pc-menu:hover, .pc-back.pc-menu:active { background:#E5E8EB; }
         }
     </style>
 </head>
@@ -4154,6 +4160,6 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
 })();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612132243"></script>
+<script src="pc-sections.js?v=202612132246"></script>
 </body>
 </html>

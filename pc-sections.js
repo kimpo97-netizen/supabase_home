@@ -408,7 +408,7 @@ async function renderSchedule(v) {
     <div class="ps-wrap">
         <div class="ps-head ps-sched-head">
             <div class="ps-title">오늘의 일정</div>
-            <div class="ps-head-act" style="margin-left:auto"><button type="button" class="ps-btn ps-showdone ${schedShowDone ? 'on' : ''}" data-act="show-done" aria-pressed="${schedShowDone}"><span class="ps-cb">${schedShowDone ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>끝난 일정<span class="ps-sd-x"> 보기</span></button><button type="button" class="ps-btn pri" data-act="new-s">+ 일정 추가</button></div>
+            <div class="ps-head-act" style="margin-left:auto"><button type="button" class="ps-btn ps-showdone ${schedShowDone ? 'on' : ''}" data-act="show-done" aria-pressed="${schedShowDone}"><span class="ps-cb">${schedShowDone ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>끝난 일정<span class="ps-sd-x"> 보기</span></button><button type="button" class="ps-btn pri" data-act="new-s">+ <span class="ps-imp-x">일정 </span>추가</button></div>
         </div>
         ${myLeaveHtml}
         <div class="ps-sched-search"><input class="ps-input" id="psSchedSearch" placeholder="일정 검색 (내용, 거래처, 메모)" value="${esc(schedQ)}"><select class="ps-input" id="psSchedRange" aria-label="검색 기간">${SCHED_RANGES.map(([k, l]) => `<option value="${k}"${k === schedRange ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -1503,7 +1503,7 @@ async function renderProducts(v) {
         <div class="ps-head">
             <div class="ps-title">품목 관리</div><span class="ps-mute">${P.length}개</span>
             <div style="margin-left:auto;display:flex;gap:8px">
-                <button type="button" class="ps-btn" data-act="import">지난 문서에서 가져오기</button>
+                <button type="button" class="ps-btn ps-imp" data-act="import" title="지난 문서에서 가져오기"><span class="ps-imp-x">지난 문서에서 </span>가져오기</button>
                 <button type="button" class="ps-btn pri" data-act="new">+ 품목 추가</button>
             </div>
         </div>
@@ -1959,7 +1959,7 @@ async function renderStock(v) {
         <div class="ps-head">
             <div class="ps-title">재고</div>
             <div style="margin-left:auto;display:flex;gap:8px">
-                <button type="button" class="ps-btn" data-act="import">원자재·첨가제 목록 가져오기</button>
+                <button type="button" class="ps-btn ps-imp" data-act="import" title="원자재·첨가제 목록 가져오기"><span class="ps-imp-x">원자재·첨가제 목록 </span>가져오기</button>
                 <button type="button" class="ps-btn pri" data-act="new">+ 품목 추가</button>
             </div>
         </div>
