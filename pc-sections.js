@@ -1681,7 +1681,6 @@ async function saveRoles() {
 
 function applyPerms() {
     MENUS.forEach(([k, , id]) => { const el = document.getElementById(id); if (el) el.style.display = can(k) ? '' : 'none'; });
-    const mob = document.getElementById('pcNavMobile'); if (mob) mob.style.display = can('access') ? '' : 'none';
     /* 메뉴가 다 숨겨진 묶음은 제목도 숨김 */
     document.querySelectorAll('#pcSidebar .pc-group').forEach(g => {
         const box = g.nextElementSibling;
