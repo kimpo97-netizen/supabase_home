@@ -616,13 +616,24 @@
             #pcTopbar .tb-new span { display:none; }
             #pcTopbar .tb-new { width:40px; padding:0; justify-content:center; }
         }
+
+        /* 12-13 상단바: 왼쪽 로고+상호명, 오른쪽 [직책 배지] 이름 (F안) / 메뉴 버튼은 각 제목 옆 */
+        @media (max-width:1024px) {
+            #pcTopbar { padding:0 14px; }
+            #pcTopbar .tb-brand { position:static; transform:none; left:auto; top:auto; padding:4px 6px 4px 0; max-width:none; }
+            #pcTopbar .tb-user { background:transparent !important; padding:0 2px; height:36px; max-width:150px; gap:6px; color:#191F28 !important; font-size:15px; }
+            #pcTopbar .tb-user:active { background:#F2F4F6 !important; }
+            #pcTopbar .tb-user-pos { font-size:11px; font-weight:700; padding:3px 6px; border-radius:6px; background:#E8F3FF; color:#1B64DA; flex-shrink:0; line-height:1.2; }
+            #pcTopbar .tb-user.empty .tb-user-name { color:#1B64DA; }
+            .pc-menu { margin-left:-6px !important; color:#191F28; }
+            .pc-menu:hover { background:#F2F4F6; }
+        }
     </style>
 </head>
 <body class="text-toss-text font-sans">
     <div id="pcTopbar">
-        <button type="button" class="tb-menu" onclick="pcDrawer(true)" aria-label="메뉴 열기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
         <button type="button" class="tb-brand" onclick="pcGoHome()" aria-label="홈 (오늘의 일정)"><span class="tb-logo"><img src="sr-logo.png" alt=""></span><b>세린실리콘</b></button>
-        <button type="button" class="tb-user empty" onclick="pcUserMenu()" aria-label="로그인한 직원"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg><span class="tb-user-name">직원 선택</span></button>
+        <button type="button" class="tb-user empty" onclick="pcUserMenu()" aria-label="로그인한 직원"><span class="tb-user-pos" hidden></span><span class="tb-user-name">직원 선택</span></button>
     </div>
     <div id="pcScrim" onclick="pcDrawer(false)"></div>
     <div id="pcLogin"><div class="pl-box">
@@ -673,7 +684,7 @@
     <!-- ============================================== -->
     <div id="listView" class="page-view active bg-toss-bg pb-[100px]">
         <header class="sticky top-0 bg-toss-bg/90 backdrop-blur-md z-40 px-5 pt-8 pb-2 flex justify-between items-center">
-            <div class="pc-title-row"><button type="button" class="pc-back" onclick="pcBack()" aria-label="뒤로가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button><h1 class="text-[24px] font-bold text-toss-text tracking-tight">작업 데이터</h1></div>
+            <div class="pc-title-row"><button type="button" class="pc-back pc-menu" onclick="pcDrawer(true)" aria-label="메뉴 열기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button><h1 class="text-[24px] font-bold text-toss-text tracking-tight">작업 데이터</h1></div>
             <div class="flex items-center gap-2">
                 <button type="button" id="pcAddLog" onclick="navigateTo('formView')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>추가</button>
                 <button type="button" onclick="openManageMenu()" class="w-10 h-10 flex items-center justify-center bg-white border border-toss-border rounded-full shadow-sm active:scale-95 transition-transform text-[18px] leading-none">⚙️</button>
@@ -4143,6 +4154,6 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
 })();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612132233"></script>
+<script src="pc-sections.js?v=202612132238"></script>
 </body>
 </html>

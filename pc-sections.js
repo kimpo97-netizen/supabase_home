@@ -277,9 +277,9 @@ window.pcBack = function () {
         else navigateTo(prev.slice(5));
     } finally { backing = false; }
 };
-const BACK_BTN = '<button type="button" class="pc-back" onclick="pcBack()" aria-label="뒤로가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>';
+/* 반응형: 제목 옆 메뉴 버튼 (예전 뒤로가기 자리) */
+const BACK_BTN = '<button type="button" class="pc-back pc-menu" onclick="pcDrawer(true)" aria-label="메뉴 열기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg></button>';
 function addBackBtn(v) {
-    if (current === 'schedule') return;
     const t = v.querySelector('.ps-head > .ps-title');
     if (!t || t.parentElement.classList.contains('pc-title-row')) return;
     const row = document.createElement('div'); row.className = 'pc-title-row';
@@ -1689,6 +1689,8 @@ function applyPerms() {
     });
     const n = auth.user ? auth.user.name : '';
     document.querySelectorAll('.tb-user-name').forEach(e => e.textContent = n || '로그인');
+    const pos = auth.user ? posKey(auth.user.position) : '';
+    document.querySelectorAll('.tb-user-pos').forEach(e => { e.textContent = pos || ''; e.hidden = !pos; });
     document.querySelectorAll('.tb-user').forEach(b => b.classList.toggle('empty', !n));
     const su = document.getElementById('pcSideUser');
     if (su) {
