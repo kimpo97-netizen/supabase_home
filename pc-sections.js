@@ -334,10 +334,13 @@ const badge = (k, label) => { const [bg, fg] = KIND_COLORS[k] || KIND_COLORS['�
    ===================================================================== */
 let schedDate = today();
 let schedQ = '';
+let schedShowDone = false;   /* 끝난 일정 보기 */
+let schedRange = '3m';   /* 검색 기간: 3m·6m·1y·all (기본 최근 3개월) */
+const SCHED_RANGES = [['3m', '최근 3개월', 91], ['6m', '최근 6개월', 183], ['1y', '최근 1년', 365], ['all', '전체', 0]];
 const SCHED_KINDS = ['작업', '납품', '미팅', '입고', '기타'];
 
 async function renderSchedule(v) {
-    const d = schedDate;
+    const d = schedDate = today();   /* 날짜 이동 없음: 항상 오늘 기준 */
     const [logs] = await Promise.all([
         q(sb.from('work_logs').select('id,type,title,subtitle,created_at').is('deleted_at', null)
             .gte('created_at', parseYmd(d).toISOString()).lt('created_at', parseYmd(addDays(d, 1)).toISOString()).order('created_at')),
@@ -361,8 +364,8 @@ async function renderSchedule(v) {
         </div>`;
     }
     const md = x => { const z = parseYmd(x); return `${z.getMonth() + 1}/${z.getDate()}`; };
-    /* 오늘: 오늘 일정 + 완료 안 한 지난 일정은 완료할 때까지 계속 표시 */
-    const todays = store.schedules.filter(s => s.date === d || (isToday && s.date < d && !s.done))
+    /* 기록된 일정 중 완료 안 한 것 전부 (지난 것·앞으로 것 모두). 완료한 것은 숨기고 검색으로 찾음 */
+    const todays = store.schedules.filter(s => !s.done)
         .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     const incoming = store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date === d);
     const late = store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date && x.due_date < t);
@@ -372,11 +375,10 @@ async function renderSchedule(v) {
     const low = lowItems();
     const upTo = addDays(d, 7);
     const upcoming = [
-        ...store.schedules.filter(s => s.date > d && s.date <= upTo).map(s => ({ date: s.date, time: s.time, kind: s.kind, title: s.title, sub: s.client_name, act: 'toggle', id: s.id, sched: true, done: !!s.done })),
         ...store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date > d && x.due_date <= upTo)
             .map(x => ({ date: x.due_date, kind: '입고', title: `${x.client_name || '공급처 미입력'} 입고 예정`, subHtml: itemsSummary(x.items), act: 'open-order', id: x.id })),
         ...store.leaves.filter(l => !isToday && l.end_date > d && l.start_date <= upTo)
-            .map(l => ({ date: l.start_date > d ? l.start_date : addDays(d, 1), kind: '연차', label: '직원 ' + (l.kind || '연차'), title: empName(l.employee_id), sub: [l.start_date === l.end_date ? '' : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '), act: 'go', sec: 'leave' })),
+            .map(l => ({ date: l.start_date > d ? l.start_date : addDays(d, 1), kind: '연차', label: l.kind || '연차', title: empName(l.employee_id), sub: [l.start_date === l.end_date ? '' : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '), act: 'go', sec: 'leave' })),
     ].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
 
@@ -384,7 +386,7 @@ async function renderSchedule(v) {
     const editBtn = id => `<button type="button" class="ps-btn sm ps-edit" data-act="edit-s" data-id="${id}">수정</button>`;
     const schedRow = s => `
         <div class="ps-li ps-tog ${s.done ? 'done' : ''}" data-act="toggle" data-id="${s.id}" title="${s.done ? '누르면 원래대로' : '누르면 완료'}">
-            ${s.date < d ? `<div class="ps-time ps-late" title="${dateLabel(s.date)} 일정 · 아직 완료 안 됨">${md(s.date)}</div>` : `<div class="ps-time">${md(s.date)}</div>`}
+            ${s.date < d && !s.done ? `<div class="ps-time ps-late" title="${dateLabel(s.date)} 일정 · 아직 완료 안 됨">${md(s.date)}</div>` : `<div class="ps-time">${md(s.date)}</div>`}
             ${badge(s.kind)}
             <div class="ps-li-main">
                 <div class="t">${esc(s.title)}</div>
@@ -398,52 +400,55 @@ async function renderSchedule(v) {
             <div class="ps-li"><div class="ps-time">${md(d)}</div>${badge('입고')}
                 <div class="ps-li-main" data-act="open-order" data-id="${x.id}"><div class="t">${esc(x.client_name || '공급처 미입력')} 입고 예정</div><div class="s">발주 ${esc(x.doc_no)} · ${itemsSummary(x.items)}</div></div></div>`),
         ...offs.map(l => `
-            <div class="ps-li"><div class="ps-time">${md(l.start_date > d ? l.start_date : d)}</div>${badge('연차', '직원 ' + (l.kind || '연차'))}
+            <div class="ps-li"><div class="ps-time">${md(l.start_date > d ? l.start_date : d)}</div>${badge('연차', l.kind || '연차')}
                 <div class="ps-li-main" data-act="go" data-sec="leave"><div class="t">${esc(empName(l.employee_id))}</div>${(() => { const sub = [l.start_date === l.end_date ? (l.start_date > d ? shortDate(l.start_date) : '') : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '); return sub ? `<div class="s">${esc(sub)}</div>` : ''; })()}</div></div>`),
     ];
 
     v.innerHTML = `
     <div class="ps-wrap">
-        <div class="ps-head">
-            <div class="ps-title">${d === t ? '오늘의 일정' : '일정'}</div>
-            <div class="ps-datenav">
-                <button type="button" class="ps-btn sm" data-act="day" data-n="-1">‹</button>
-                <input type="date" class="ps-input" id="psSchedDate" data-no-clear value="${d}" style="width:160px">
-                <button type="button" class="ps-btn sm" data-act="day" data-n="1">›</button>
-                ${d !== t ? '<button type="button" class="ps-btn sm" data-act="today">오늘</button>' : ''}
-            </div>
-            <div style="margin-left:auto"><button type="button" class="ps-btn pri" data-act="new-s">+ 일정 추가</button></div>
+        <div class="ps-head ps-sched-head">
+            <div class="ps-title">오늘의 일정</div>
+            <div class="ps-head-act" style="margin-left:auto"><button type="button" class="ps-btn ps-showdone ${schedShowDone ? 'on' : ''}" data-act="show-done" aria-pressed="${schedShowDone}"><span class="ps-cb">${schedShowDone ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>끝난 일정<span class="ps-sd-x"> 보기</span></button><button type="button" class="ps-btn pri" data-act="new-s">+ 일정 추가</button></div>
         </div>
         ${myLeaveHtml}
-        <div class="ps-sched-search"><input class="ps-input" id="psSchedSearch" placeholder="일정 검색 (내용, 거래처, 메모)" value="${esc(schedQ)}"></div>
+        <div class="ps-sched-search"><input class="ps-input" id="psSchedSearch" placeholder="일정 검색 (내용, 거래처, 메모)" value="${esc(schedQ)}"><select class="ps-input" id="psSchedRange" aria-label="검색 기간">${SCHED_RANGES.map(([k, l]) => `<option value="${k}"${k === schedRange ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="ps-card ps-sec" id="psSchedResults" hidden></div>
 
         <div class="ps-cols" id="psSchedMain">
             <div>
                 <div class="ps-card ps-sec">
-                    <div class="ps-sec-h">${dateLabel(d)}</div>
-                    ${todays.length || autoRows.length ? todays.map(schedRow).join('') + autoRows.join('') : '<div class="ps-empty sm">일정이 없어요. 오른쪽 위 "+ 일정 추가"로 넣어 보세요.</div>'}
+                    <div class="ps-sec-h">남은 일정 <span class="ps-mute" style="font-weight:600">${todays.length + autoRows.length}건</span></div>
+                    ${todays.length || autoRows.length ? todays.map(schedRow).join('') + autoRows.join('') : '<div class="ps-empty sm">남은 일정이 없어요. 오른쪽 위 "+ 일정 추가"로 넣어 보세요.</div>'}
                 </div>
+                ${schedShowDone ? (() => {
+                    const rg = SCHED_RANGES.find(r => r[0] === schedRange) || SCHED_RANGES[0];
+                    const from = rg[2] ? addDays(t, -rg[2]) : '';
+                    const dones = store.schedules.filter(s => s.done && (!from || s.date >= from)).sort((a, b) => b.date.localeCompare(a.date));
+                    return `<div class="ps-card ps-sec" style="margin-top:16px">
+                        <div class="ps-sec-h">끝난 일정 <span class="ps-mute" style="font-weight:600">${dones.length}건 · ${rg[1]}</span></div>
+                        ${dones.length ? dones.map(schedRow).join('') : '<div class="ps-empty sm">이 기간에 끝난 일정이 없어요.</div>'}
+                    </div>`;
+                })() : ''}
                 <div class="ps-card ps-sec" style="margin-top:16px">
-                    <div class="ps-sec-h">이날 작업 데이터</div>
+                    <div class="ps-sec-h">오늘 작업 데이터</div>
                     ${logs.length ? logs.map(l => `
                         <div class="ps-li" data-act="open-log" data-id="${l.id}" style="cursor:pointer">
                             <div class="ps-time">${new Date(l.created_at).toTimeString().slice(0, 5)}</div>
                             <span class="ps-badge" style="background:#F2F4F6;color:#4E5968">${esc(l.type)}</span>
                             <div class="ps-li-main"><div class="t">${esc(l.title || '')}</div><div class="s">${esc(l.subtitle || '')}</div></div>
-                        </div>`).join('') : '<div class="ps-empty sm">이날 작업 데이터가 없어요.</div>'}
+                        </div>`).join('') : '<div class="ps-empty sm">오늘 작업 데이터가 없어요.</div>'}
                 </div>
             </div>
             <div>
                 <div class="ps-card ps-sec">
-                    <div class="ps-sec-h">다가오는 7일</div>
+                    <div class="ps-sec-h">다가오는 입고 (7일)</div>
                     ${upcoming.length ? upcoming.map(u => `
                         <div class="ps-li ${u.sched ? 'ps-tog' : ''} ${u.done ? 'done' : ''}" ${u.act ? `data-act="${u.act}" data-id="${u.id || ''}"${u.sec ? ` data-sec="${u.sec}"` : ''} style="cursor:pointer"` : ''}>
                             <div class="ps-time" style="width:64px">${shortDate(u.date)}</div>
                             ${badge(u.kind, u.label)}
                             <div class="ps-li-main"><div class="t">${esc(u.title)}</div>${u.subHtml ? `<div class="s">${u.subHtml}</div>` : u.sub ? `<div class="s">${esc(u.sub)}</div>` : ''}</div>
                             ${u.sched ? editBtn(u.id) : ''}
-                        </div>`).join('') : '<div class="ps-empty sm">7일 안에 잡힌 일이 없어요.</div>'}
+                        </div>`).join('') : '<div class="ps-empty sm">7일 안에 입고 예정인 발주가 없어요.</div>'}
                 </div>
                 ${late.length ? `
                 <div class="ps-card ps-sec" style="margin-top:16px">
@@ -466,7 +471,9 @@ async function renderSchedule(v) {
         const box = v.querySelector('#psSchedResults'), main = v.querySelector('#psSchedMain');
         if (!box) return;
         if (!kw) { box.hidden = true; main.hidden = false; return; }
-        const hits = store.schedules.filter(s => [s.title, s.client_name, s.memo, s.kind].some(x => (x || '').toLowerCase().includes(kw)))
+        const days = (SCHED_RANGES.find(r => r[0] === schedRange) || SCHED_RANGES[0])[2];
+        const from = days ? addDays(t, -days) : '';
+        const hits = store.schedules.filter(s => (!from || s.date >= from) && [s.title, s.client_name, s.memo, s.kind].some(x => (x || '').toLowerCase().includes(kw)))
             .sort((a, b) => b.date.localeCompare(a.date));
         const row = s => `
             <div class="ps-li ps-tog ${s.done ? 'done' : ''}" data-act="toggle" data-id="${s.id}">
@@ -475,19 +482,18 @@ async function renderSchedule(v) {
                 <div class="ps-li-main"><div class="t">${esc(s.title)}</div>${(s.client_name || s.memo) ? `<div class="s">${esc([s.client_name, s.memo].filter(Boolean).join(' · '))}</div>` : ''}</div>
                 ${editBtn(s.id)}
             </div>`;
-        box.innerHTML = `<div class="ps-sec-h">검색 결과 ${hits.length}건</div>` + (hits.length ? hits.map(row).join('') : '<div class="ps-empty sm">찾는 일정이 없어요.</div>');
+        box.innerHTML = `<div class="ps-sec-h">검색 결과 ${hits.length}건 <span class="ps-mute" style="font-weight:600;font-size:13px">· ${(SCHED_RANGES.find(r => r[0] === schedRange) || SCHED_RANGES[0])[1]} · 완료한 일정 포함</span></div>` + (hits.length ? hits.map(row).join('') : '<div class="ps-empty sm">찾는 일정이 없어요.</div>');
         box.hidden = false; main.hidden = true;
     };
     const si = v.querySelector('#psSchedSearch');
     si.oninput = () => { schedQ = si.value; runSearch(); };
+    v.querySelector('#psSchedRange').onchange = e => { schedRange = e.target.value; if (schedShowDone && !schedQ.trim()) rerender(); else runSearch(); };
     runSearch();
 
-    v.querySelector('#psSchedDate').onchange = e => { if (e.target.value) { schedDate = e.target.value; rerender(); } };
     v.onclick = async e => {
         const b = e.target.closest('[data-act]'); if (!b) return;
         const a = b.dataset.act, id = b.dataset.id;
-        if (a === 'day') { schedDate = addDays(schedDate, Number(b.dataset.n)); rerender(); }
-        else if (a === 'today') { schedDate = today(); rerender(); }
+        if (a === 'show-done') { schedShowDone = !schedShowDone; rerender(); }
         else if (a === 'new-s') openScheduleEditor(null);
         else if (a === 'edit-s') openScheduleEditor(store.schedules.find(s => s.id === id));
         else if (a === 'toggle') {
