@@ -396,9 +396,102 @@
         .dp-clear:hover { background:#F2F4F6; color:#4E5968; }
         .ps-toast { position:fixed; left:calc(50% + 116px); bottom:32px; transform:translateX(-50%); background:#191F28; color:#fff; padding:12px 20px; border-radius:12px; font-size:14px; font-weight:600; z-index:300; transition:opacity .3s; }
         .ps-toast.out { opacity:0; }
+
+        /* ===== 반응형 (12-13) ===== */
+        #pcTopbar, #pcScrim { display:none; }
+        .pc-scroll { width:100%; }
+        .pc-scroll > .pc-table th { white-space:nowrap; }
+        @media (max-width:1180px) {
+            .ps-stats { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+        }
+        /* 태블릿·좁은 창: 사이드바 → 왼쪽에서 열리는 메뉴 + 상단 바 */
+        @media (max-width:1024px) {
+            body { padding-top:56px; }
+            #pcTopbar { display:flex; align-items:center; gap:8px; position:fixed; top:0; left:0; right:0; height:56px; padding:0 12px; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid #E5E8EB; z-index:70; }
+            #pcTopbar .tb-menu { width:40px; height:40px; border-radius:10px; display:grid; place-items:center; color:#191F28; }
+            #pcTopbar .tb-menu:hover { background:#F2F4F6; }
+            #pcTopbar .tb-title { font-size:17px; font-weight:800; letter-spacing:-0.3px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            #pcTopbar .tb-new { height:38px; padding:0 14px; border-radius:10px; background:#3182F6; color:#fff; font-size:14px; font-weight:700; display:flex; align-items:center; gap:4px; white-space:nowrap; }
+            #pcTopbar .tb-new svg { width:16px; height:16px; }
+            #pcSidebar { z-index:90; width:264px; transform:translateX(-102%); transition:transform .22s ease; box-shadow:none; }
+            body.pc-drawer #pcSidebar { transform:none; box-shadow:0 0 40px rgba(0,0,0,.18); }
+            #pcScrim { display:block; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:85; opacity:0; pointer-events:none; transition:opacity .22s; }
+            body.pc-drawer #pcScrim { opacity:1; pointer-events:auto; }
+            .app-shell { margin:0 !important; }
+            .fixed-bottom-bar { left:50% !important; }
+            .ps-toast { left:50%; }
+            #listView > header { padding:20px 20px 4px !important; }
+            #listView > div.sticky { padding:10px 20px !important; }
+            #listView > main { padding:8px 20px 32px !important; }
+            .ps-wrap { padding:22px 20px 48px; }
+        }
+        @media (max-width:900px) {
+            .ps-cols, .ps-wrap .ps-cols[style] { grid-template-columns:minmax(0,1fr) !important; }
+            .pc-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:16px; }
+            .pc-scroll > .pc-table { min-width:680px; }
+            #logList .pc-scroll > .pc-table { min-width:0; }
+            .pc-scroll > .de-grid { min-width:760px; }
+            .de-wrap { grid-template-columns:minmax(0,1fr); }
+            .de-main { border-right:none; border-bottom:1px solid #E5E8EB; padding:18px 18px 22px; }
+            .de-side { border-bottom-right-radius:0; border-bottom-left-radius:20px; }
+            .de-actions { margin-top:4px; }
+            #formView > header { padding:20px 16px 10px !important; }
+            #formMainContent { margin:0 12px 24px !important; }
+            .ps-wrap > .ps-card[style*="padding:32px"], .ps-wrap > .ps-card[style*="padding:8px 28px"] { padding:20px !important; }
+        }
+        /* 휴대폰 */
+        @media (max-width:640px) {
+            .ps-wrap { padding:16px 14px 40px; }
+            .ps-title { font-size:20px; }
+            .ps-head { gap:8px; }
+            .ps-head > div[style*="margin-left:auto"] { margin-left:0 !important; width:100%; display:flex; gap:8px; flex-wrap:wrap; }
+            .ps-head > div[style*="margin-left:auto"] .ps-btn { flex:1 1 auto; }
+            .ps-toolbar { gap:8px; }
+            .ps-toolbar .ps-input, .ps-toolbar select.ps-input { max-width:none !important; margin-left:0 !important; flex:1 1 100%; }
+            .ps-chips { overflow-x:auto; flex-wrap:nowrap; max-width:100%; padding-bottom:2px; scrollbar-width:none; }
+            .ps-chips::-webkit-scrollbar { display:none; }
+            .ps-chip { flex:0 0 auto; white-space:nowrap; }
+            .ps-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+            .ps-stat { padding:14px; }
+            .ps-stat .v { font-size:21px; }
+            .ps-grid2 { grid-template-columns:minmax(0,1fr); }
+            .ps-grid4 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .ps-cal-c { min-height:52px; padding:4px; }
+            .ps-cal-chip { font-size:10.5px; padding:1px 3px; }
+            .ps-ov { padding:0; align-items:flex-end; }
+            .ps-modal { max-width:100% !important; max-height:94vh; border-radius:20px 20px 0 0; }
+            .ps-mh { padding:16px 18px 10px; }
+            .ps-mb { padding:6px 18px 18px; }
+            .ps-mf { padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px)); flex-wrap:wrap; }
+            .de-top { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; }
+            .de-top > div:first-child { grid-column:1 / -1; }
+            .de-main { padding:16px 14px 20px; }
+            .de-side { padding:16px 14px; border-radius:0; }
+            .de-prev { padding:10px; }
+            .de-prev iframe { height:70vh; }
+            .dp-pop { width:min(316px, calc(100vw - 20px)); }
+            #listView > header { padding:16px 14px 4px !important; }
+            #listView > div.sticky { padding:8px 14px !important; flex-wrap:wrap; }
+            #listView > div.sticky > div:first-child { flex:1 1 100%; min-width:0; }
+            #searchBox { max-width:none; flex:1 1 100%; margin-left:0 !important; }
+            #listView > main { padding:6px 14px 32px !important; }
+            #logList .pc-table th, #logList .pc-table td { padding:10px 10px; }
+            #logList .pc-table .memo, #logList .pc-table .col-time { display:none; }
+            #logList .pc-table .col-type { width:auto !important; }
+            #logList .pc-table td .thumb { width:36px; height:36px; }
+            #formMainContent { margin:0 0 20px !important; border-radius:0; }
+            #pcTopbar .tb-new span { display:none; }
+            #pcTopbar .tb-new { width:40px; padding:0; justify-content:center; }
+        }
     </style>
 </head>
 <body class="text-toss-text font-sans">
+    <div id="pcTopbar">
+        <button type="button" class="tb-menu" onclick="pcDrawer(true)" aria-label="메뉴 열기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+        <div class="tb-title" id="pcTopTitle">실리콘 작업</div>
+        <button type="button" class="tb-new" onclick="navigateTo('formView')" aria-label="새 작업 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>새 작업 기록</span></button>
+    </div>
+    <div id="pcScrim" onclick="pcDrawer(false)"></div>
     <aside id="pcSidebar">
         <div style="padding:0 14px 22px">
             <div style="font-size:19px;font-weight:800;letter-spacing:-0.3px">실리콘 작업</div>
@@ -3731,15 +3824,15 @@ function renderList() {
             : placeholderIconSvg;
         rows += `<tr class="pc-row ${selectMode && sel ? 'sel' : ''}" data-id="${log.id}">
             ${selectMode ? `<td style="width:44px"><span class="pc-check ${sel ? 'on' : ''}">${sel ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}</span></td>` : ''}
-            <td style="width:90px;white-space:nowrap;color:#4E5968">${formatTime(log.createdAt)}</td>
-            <td style="width:80px"><span class="text-[13px] font-bold ${style.badge} px-2.5 py-1 rounded-[8px] whitespace-nowrap">${esc(log.type)}</span></td>
+            <td class="col-time" style="width:90px;white-space:nowrap;color:#4E5968">${formatTime(log.createdAt)}</td>
+            <td class="col-type" style="width:80px"><span class="text-[13px] font-bold ${style.badge} px-2.5 py-1 rounded-[8px] whitespace-nowrap">${esc(log.type)}</span></td>
             <td><div style="font-weight:700">${getLogDisplayTitle(log)}</div><div class="sub" style="font-size:13px;margin-top:2px">${getLogDisplaySubtitle(log)}</div></td>
             <td class="memo">${esc(log.memo || '')}</td>
             <td style="width:64px"><div class="thumb">${thumb}</div></td>
         </tr>`;
     });
     logList.innerHTML = `<table class="pc-table"><thead><tr>
-        ${selectMode ? '<th></th>' : ''}<th>시간</th><th>공정</th><th>업체 · 제품</th><th>메모</th><th>사진</th>
+        ${selectMode ? '<th></th>' : ''}<th class="col-time">시간</th><th class="col-type">공정</th><th>업체 · 제품</th><th class="memo">메모</th><th>사진</th>
     </tr></thead><tbody>${rows}</tbody></table>`;
 
     logList.querySelectorAll('tr.pc-row').forEach(tr => {
@@ -3756,10 +3849,49 @@ document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     const overlays = [...document.querySelectorAll('body > .fixed.inset-0')];
     if (overlays.length) { overlays[overlays.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
+    if (document.body.classList.contains('pc-drawer')) { pcDrawer(false); return; }
     if (document.getElementById('formView').classList.contains('active')) navigateTo('listView');
 });
+
+/* ===== 반응형: 좁은 화면 메뉴 · 상단 제목 · 표 가로 스크롤 ===== */
+function pcDrawer(open) { document.body.classList.toggle('pc-drawer', !!open); }
+document.getElementById('pcSidebar').addEventListener('click', e => {
+    if (e.target.closest('button, a')) pcDrawer(false);
+});
+window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false); });
+(function () {
+    const syncTitle = () => {
+        const t = document.getElementById('pcTopTitle');
+        if (!t) return;
+        let label = '';
+        const nav = document.querySelector('#pcSidebar .pc-nav.active');
+        if (document.getElementById('formView')?.classList.contains('active')) label = '작업 기록';
+        else if (document.getElementById('listView')?.classList.contains('active')) label = '작업 내역';
+        else if (nav) label = nav.textContent.trim();
+        label = label || '실리콘 작업';
+        if (t.textContent !== label) t.textContent = label;
+    };
+    const wrapTables = root => {
+        (root.querySelectorAll ? root : document).querySelectorAll('table.pc-table, table.de-grid').forEach(tb => {
+            if (tb.parentElement && tb.parentElement.classList.contains('pc-scroll')) return;
+            const w = document.createElement('div');
+            w.className = 'pc-scroll';
+            const mb = tb.style.marginBottom || getComputedStyle(tb).marginBottom;
+            tb.parentNode.insertBefore(w, tb);
+            w.appendChild(tb);
+            if (mb && mb !== '0px') { w.style.marginBottom = mb; tb.style.marginBottom = '0'; }
+        });
+    };
+    let queued = false;
+    new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; wrapTables(document); syncTitle(); });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    wrapTables(document); syncTitle();
+})();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612051851"></script>
+<script src="pc-sections.js?v=202612131001"></script>
 </body>
 </html>
