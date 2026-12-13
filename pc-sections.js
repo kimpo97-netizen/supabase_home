@@ -248,7 +248,6 @@ const SECTIONS = {
     leave:     { nav: 'pcNavLeave',     render: v => renderLeave(v) },
     clients:   { nav: 'pcNavClient',    render: v => renderClients(v) },
     blend:     { nav: 'pcNavBlend',     render: v => renderBlend(v) },
-    cblend:    { nav: 'pcNavCBlend',    render: v => renderClientBlends(v) },
     products:  { nav: 'pcNavProducts',  render: v => renderProducts(v) },
     trash:     { nav: 'pcNavTrash',     render: v => renderTrash(v) },
     company:   { nav: 'pcNavCompany',   render: v => renderCompany(v) },
@@ -261,6 +260,32 @@ function pcSetActive(id) {
     document.querySelectorAll('#pcSidebar .pc-nav').forEach(b => b.classList.toggle('active', b.id === id));
 }
 
+/* 뒤로가기: 지나온 화면 기억 */
+const navStack = [];
+let curScreen = null, backing = false;
+function pushScreen(id) {
+    if (curScreen && curScreen !== id && !backing) { navStack.push(curScreen); if (navStack.length > 30) navStack.shift(); }
+    curScreen = id;
+}
+window.pcBack = function () {
+    let prev = navStack.pop();
+    while (prev && prev === curScreen) prev = navStack.pop();
+    backing = true;
+    try {
+        if (!prev) pcOpenSection('schedule');
+        else if (prev.startsWith('sec:')) pcOpenSection(prev.slice(4));
+        else navigateTo(prev.slice(5));
+    } finally { backing = false; }
+};
+const BACK_BTN = '<button type="button" class="pc-back" onclick="pcBack()" aria-label="뒤로가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>';
+function addBackBtn(v) {
+    if (current === 'schedule') return;
+    const t = v.querySelector('.ps-head > .ps-title');
+    if (!t || t.parentElement.classList.contains('pc-title-row')) return;
+    const row = document.createElement('div'); row.className = 'pc-title-row';
+    t.replaceWith(row); row.innerHTML = BACK_BTN; row.appendChild(t);
+}
+
 window.pcOpenSection = async function (key) {
     if (!SECTIONS[key]) key = 'schedule';
     if (!auth.user) return;
@@ -271,6 +296,7 @@ window.pcOpenSection = async function (key) {
     }
     const switching = current !== key || !document.getElementById('pcSectionView').classList.contains('active');
     current = key;
+    pushScreen('sec:' + key);
     if (!view().classList.contains('active')) navigateTo('pcSectionView');
     pcSetActive(SECTIONS[key].nav);
     history.replaceState(null, '', '#' + key);
@@ -282,6 +308,7 @@ async function rerender() {
     const v = view(), key = current;
     try {
         await SECTIONS[key].render(v);
+        if (current === key) addBackBtn(v);
     } catch (e) {
         if (current !== key) return;
         v.onclick = null;
@@ -306,6 +333,7 @@ const badge = (k, label) => { const [bg, fg] = KIND_COLORS[k] || KIND_COLORS['�
    1. 오늘의 일정
    ===================================================================== */
 let schedDate = today();
+let schedQ = '';
 const SCHED_KINDS = ['작업', '납품', '미팅', '입고', '기타'];
 
 async function renderSchedule(v) {
@@ -319,6 +347,19 @@ async function renderSchedule(v) {
 
     const t = today();
     const isToday = d === t;
+    /* 로그인한 직원의 남은 연차 */
+    const me = auth.user && store.employees.find(e => e.id === auth.user.id);
+    let myLeaveHtml = '';
+    if (me && !can('access')) {   /* 직원(사원·대리 급) 로그인일 때만 */
+        const li = leaveInfo(me);
+        myLeaveHtml = `<div class="ps-card ps-myleave">
+            <div><div class="l">${esc(me.name)}님의 남은 연차</div>
+                ${li.left === null ? '<div class="t" style="margin-top:4px">입사일이 없어 계산할 수 없어요</div>' : `<div class="n">${fmtQty(li.left)}<small>일</small></div>`}</div>
+            ${li.left === null ? '' : `<div style="margin-left:auto;text-align:right">
+                <div class="t">발생 ${fmtQty(li.granted)}일 · 사용 ${fmtQty(li.used)}일</div>
+                <div class="l" style="margin-top:2px">${li.period}</div></div>`}
+        </div>`;
+    }
     const md = x => { const z = parseYmd(x); return `${z.getMonth() + 1}/${z.getDate()}`; };
     /* 오늘: 오늘 일정 + 완료 안 한 지난 일정은 완료할 때까지 계속 표시 */
     const todays = store.schedules.filter(s => s.date === d || (isToday && s.date < d && !s.done))
@@ -343,7 +384,7 @@ async function renderSchedule(v) {
     const editBtn = id => `<button type="button" class="ps-btn sm ps-edit" data-act="edit-s" data-id="${id}">수정</button>`;
     const schedRow = s => `
         <div class="ps-li ps-tog ${s.done ? 'done' : ''}" data-act="toggle" data-id="${s.id}" title="${s.done ? '누르면 원래대로' : '누르면 완료'}">
-            ${s.date < d ? `<div class="ps-time ps-late" title="${dateLabel(s.date)} 일정 · 아직 완료 안 됨">${md(s.date)}</div>` : `<div class="ps-time">${esc(s.time || '종일')}</div>`}
+            ${s.date < d ? `<div class="ps-time ps-late" title="${dateLabel(s.date)} 일정 · 아직 완료 안 됨">${md(s.date)}</div>` : `<div class="ps-time">${md(s.date)}</div>`}
             ${badge(s.kind)}
             <div class="ps-li-main">
                 <div class="t">${esc(s.title)}</div>
@@ -354,10 +395,10 @@ async function renderSchedule(v) {
 
     const autoRows = [
         ...incoming.map(x => `
-            <div class="ps-li"><div class="ps-time">종일</div>${badge('입고')}
+            <div class="ps-li"><div class="ps-time">${md(d)}</div>${badge('입고')}
                 <div class="ps-li-main" data-act="open-order" data-id="${x.id}"><div class="t">${esc(x.client_name || '공급처 미입력')} 입고 예정</div><div class="s">발주 ${esc(x.doc_no)} · ${itemsSummary(x.items)}</div></div></div>`),
         ...offs.map(l => `
-            <div class="ps-li"><div class="ps-time">${l.start_date > d ? md(l.start_date) : '종일'}</div>${badge('연차', '직원 ' + (l.kind || '연차'))}
+            <div class="ps-li"><div class="ps-time">${md(l.start_date > d ? l.start_date : d)}</div>${badge('연차', '직원 ' + (l.kind || '연차'))}
                 <div class="ps-li-main" data-act="go" data-sec="leave"><div class="t">${esc(empName(l.employee_id))}</div>${(() => { const sub = [l.start_date === l.end_date ? (l.start_date > d ? shortDate(l.start_date) : '') : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '); return sub ? `<div class="s">${esc(sub)}</div>` : ''; })()}</div></div>`),
     ];
 
@@ -373,8 +414,11 @@ async function renderSchedule(v) {
             </div>
             <div style="margin-left:auto"><button type="button" class="ps-btn pri" data-act="new-s">+ 일정 추가</button></div>
         </div>
+        ${myLeaveHtml}
+        <div class="ps-sched-search"><input class="ps-input" id="psSchedSearch" placeholder="일정 검색 (내용, 거래처, 메모)" value="${esc(schedQ)}"></div>
+        <div class="ps-card ps-sec" id="psSchedResults" hidden></div>
 
-        <div class="ps-cols">
+        <div class="ps-cols" id="psSchedMain">
             <div>
                 <div class="ps-card ps-sec">
                     <div class="ps-sec-h">${dateLabel(d)}</div>
@@ -397,7 +441,7 @@ async function renderSchedule(v) {
                         <div class="ps-li ${u.sched ? 'ps-tog' : ''} ${u.done ? 'done' : ''}" ${u.act ? `data-act="${u.act}" data-id="${u.id || ''}"${u.sec ? ` data-sec="${u.sec}"` : ''} style="cursor:pointer"` : ''}>
                             <div class="ps-time" style="width:64px">${shortDate(u.date)}</div>
                             ${badge(u.kind, u.label)}
-                            <div class="ps-li-main"><div class="t">${u.time ? `<span class="ps-mute">${esc(u.time)}</span> ` : ''}${esc(u.title)}</div>${u.subHtml ? `<div class="s">${u.subHtml}</div>` : u.sub ? `<div class="s">${esc(u.sub)}</div>` : ''}</div>
+                            <div class="ps-li-main"><div class="t">${esc(u.title)}</div>${u.subHtml ? `<div class="s">${u.subHtml}</div>` : u.sub ? `<div class="s">${esc(u.sub)}</div>` : ''}</div>
                             ${u.sched ? editBtn(u.id) : ''}
                         </div>`).join('') : '<div class="ps-empty sm">7일 안에 잡힌 일이 없어요.</div>'}
                 </div>
@@ -415,6 +459,28 @@ async function renderSchedule(v) {
             </div>
         </div>
     </div>`;
+
+    /* 일정 검색: 모든 날짜의 일정에서 찾기 */
+    const runSearch = () => {
+        const kw = schedQ.trim().toLowerCase();
+        const box = v.querySelector('#psSchedResults'), main = v.querySelector('#psSchedMain');
+        if (!box) return;
+        if (!kw) { box.hidden = true; main.hidden = false; return; }
+        const hits = store.schedules.filter(s => [s.title, s.client_name, s.memo, s.kind].some(x => (x || '').toLowerCase().includes(kw)))
+            .sort((a, b) => b.date.localeCompare(a.date));
+        const row = s => `
+            <div class="ps-li ps-tog ${s.done ? 'done' : ''}" data-act="toggle" data-id="${s.id}">
+                <div class="ps-time" style="width:64px;${!s.done && s.date < t ? 'color:#F04452' : ''}">${shortDate(s.date)}</div>
+                ${badge(s.kind)}
+                <div class="ps-li-main"><div class="t">${esc(s.title)}</div>${(s.client_name || s.memo) ? `<div class="s">${esc([s.client_name, s.memo].filter(Boolean).join(' · '))}</div>` : ''}</div>
+                ${editBtn(s.id)}
+            </div>`;
+        box.innerHTML = `<div class="ps-sec-h">검색 결과 ${hits.length}건</div>` + (hits.length ? hits.map(row).join('') : '<div class="ps-empty sm">찾는 일정이 없어요.</div>');
+        box.hidden = false; main.hidden = true;
+    };
+    const si = v.querySelector('#psSchedSearch');
+    si.oninput = () => { schedQ = si.value; runSearch(); };
+    runSearch();
 
     v.querySelector('#psSchedDate').onchange = e => { if (e.target.value) { schedDate = e.target.value; rerender(); } };
     v.onclick = async e => {
@@ -447,23 +513,20 @@ function openScheduleEditor(s, opts = {}) {
     const m = openModal({
         title: isNew ? '일정 추가' : '일정 수정', width: 520, guard: true,
         body: `
-            <div class="ps-grid2">
-                <div><label class="ps-label">날짜</label><input type="date" class="ps-input" name="date" value="${esc(s.date)}"></div>
-                <div><label class="ps-label">시간 <span class="ps-mute">(비우면 종일)</span></label><input type="time" class="ps-input" name="time" value="${esc(s.time || '')}"></div>
-            </div>
+            <label class="ps-label">날짜</label><input type="date" class="ps-input" name="date" value="${esc(s.date)}">
             <label class="ps-label">구분</label>
             <div class="ps-seg" id="psKindSeg">${SCHED_KINDS.map(k => `<button type="button" data-k="${k}" class="${k === s.kind ? 'on' : ''}">${k}</button>`).join('')}</div>
-            <label class="ps-label">내용</label><input class="ps-input" name="title" value="${esc(s.title)}" placeholder="예: 보보코퍼레이션 4*7*290 납품">
             <label class="ps-label">거래처 <span class="ps-mute">(선택)</span></label><input class="ps-input" name="client_name" list="psClients" value="${esc(s.client_name || '')}">
+            <label class="ps-label">내용</label><input class="ps-input" name="title" value="${esc(s.title)}" placeholder="예: 4*7*290_1,000EA 납품">
             <label class="ps-label">메모</label><textarea class="ps-input" name="memo" rows="2">${esc(s.memo || '')}</textarea>`,
         foot: `${isNew ? '' : '<button type="button" class="ps-btn red" data-del>삭제</button>'}<span style="flex:1"></span>
                <button type="button" class="ps-btn" data-close>취소</button><button type="button" class="ps-btn pri" data-save>저장</button>`,
     });
     let kind = s.kind;
     m.$('#psKindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; m.$$('#psKindSeg button').forEach(x => x.classList.toggle('on', x === b)); };
-    setTimeout(() => m.$('[name=title]').focus(), 50);
+    setTimeout(() => m.$(isNew && !s.client_name ? '[name=client_name]' : '[name=title]').focus(), 50);
     m.$('[data-save]').onclick = async () => {
-        const row = { date: val(m, 'date'), time: val(m, 'time') || null, kind, title: val(m, 'title'), client_name: val(m, 'client_name') || null, memo: val(m, 'memo') || null };
+        const row = { date: val(m, 'date'), time: s.time || null, kind, title: val(m, 'title'), client_name: val(m, 'client_name') || null, memo: val(m, 'memo') || null };
         if (!row.date || !row.title) return alert('날짜와 내용을 입력해 주세요.');
         await saveRow('work_schedules', row, isNew ? null : s.id);
         m.close(true); toast(opts.savedMsg || '일정을 저장했어요'); rerender();
@@ -549,15 +612,15 @@ async function renderDocs(v, kind) {
             <input class="ps-input" id="psDocSearch" placeholder="번호, ${cfg.party}, 품목 검색" value="${esc(st.q)}" style="max-width:300px;margin-left:auto">
         </div>
         ${monthly ? `<div class="ps-monthbar"><span class="ps-monthbar-l">월별</span><div class="ps-months" id="psMonths">${months.map(ym => `<button type="button" class="ps-chip ${st.period === ym ? 'on' : ''}" data-act="period" data-k="${ym}">${mLabel(ym)}<span class="n">${mCount(ym)}</span></button>`).join('')}</div></div>` : ''}
-        <table class="pc-table">
-            <thead><tr><th>번호</th><th>날짜</th><th>${cfg.party}</th><th>품목</th><th style="text-align:right">공급가액</th><th style="text-align:right">세액</th><th style="text-align:right">합계</th>
+        <table class="pc-table ps-doc-${kind}">
+            <thead><tr><th class="col-no">번호</th><th>날짜</th><th>${cfg.party}</th><th>품목</th><th style="text-align:right">공급가액</th><th style="text-align:right">세액</th><th style="text-align:right">합계</th>
                 ${hasDue ? `<th>${cfg.due}</th>` : ''}${hasStatus ? '<th>상태</th>' : ''}<th>메모</th><th style="text-align:center;width:${kind === 'statement' ? 150 : 72}px">${kind === 'statement' ? '일정 · 인쇄' : '인쇄'}</th></tr></thead>
             <tbody>
             ${list.length ? list.map(d => `
                 <tr class="pc-row" data-act="open" data-id="${d.id}">
-                    <td style="white-space:nowrap;color:#4E5968">${esc(d.doc_no)}</td>
+                    <td class="col-no" style="white-space:nowrap;color:#4E5968">${esc(d.doc_no)}</td>
                     <td style="white-space:nowrap">${dotDate(d.doc_date)}</td>
-                    <td style="font-weight:700">${esc(d.client_name || '-')}</td>
+                    <td style="font-weight:700;white-space:nowrap">${esc(d.client_name || '-')}</td>
                     <td>${itemsSummary(d.items)}</td>
                     <td style="text-align:right">${won(d.supply_total)}</td>
                     <td style="text-align:right;color:#4E5968">${won(d.tax_total)}</td>
@@ -568,7 +631,7 @@ async function renderDocs(v, kind) {
                     <td style="text-align:center;white-space:nowrap">${kind === 'statement' ? `<button type="button" class="ps-btn sm" data-act="to-sched" data-id="${d.id}" title="오늘의 일정에 추가">+ 일정</button> ` : ''}<button type="button" class="ps-btn sm" data-act="print" data-id="${d.id}">인쇄</button></td>
                 </tr>`).join('') : `<tr><td colspan="${9 + (hasDue ? 1 : 0) + (hasStatus ? 1 : 0)}" class="ps-empty sm">${all.length ? '조건에 맞는 문서가 없어요.' : `아직 ${cfg.label}가 없어요. "+ 새 ${cfg.label}"로 만들어 보세요.`}</td></tr>`}
             </tbody>
-            ${list.length ? `<tfoot><tr><td colspan="4" style="font-weight:700">합계 ${list.length}건</td><td style="text-align:right;font-weight:700">${won(sum.s)}</td><td style="text-align:right;font-weight:700">${won(sum.t)}</td><td style="text-align:right;font-weight:800;color:#3182F6">${won(sum.s + sum.t)}</td><td colspan="${2 + (hasDue ? 1 : 0) + (hasStatus ? 1 : 0)}"></td></tr></tfoot>` : ''}
+            ${list.length ? `<tfoot><tr><td class="col-no"></td><td colspan="3" style="font-weight:700;white-space:nowrap">합계 ${list.length}건</td><td style="text-align:right;font-weight:700">${won(sum.s)}</td><td style="text-align:right;font-weight:700">${won(sum.t)}</td><td style="text-align:right;font-weight:800;color:#3182F6">${won(sum.s + sum.t)}</td><td colspan="${2 + (hasDue ? 1 : 0) + (hasStatus ? 1 : 0)}"></td></tr></tfoot>` : ''}
         </table>
         ${!store.company.name ? `<div class="ps-hint">인쇄할 때 공급자 칸에 들어갈 <a href="#" data-act="company">회사 정보</a>를 먼저 넣어 두세요.</div>` : ''}
     </div>`;
@@ -1200,7 +1263,7 @@ async function renderBlend(v) {
     v.innerHTML = `
     <div class="ps-wrap">
         <div class="ps-head">
-            <div class="ps-title">배합</div>
+            <div class="ps-title">원자재 및 첨가제</div>
             <span class="ps-mute" style="font-size:14px">작업 기록의 배합 정보에서 고르는 원자재·첨가제 목록이에요.</span>
         </div>
         <div class="ps-toolbar">
@@ -1575,9 +1638,10 @@ window.pcOpenCompany = () => pcOpenSection('company');
    ===================================================================== */
 const MENUS = [
     ['form', '새 작업 기록', 'pcNavNew'], ['schedule', '오늘의 일정', 'pcNavSchedule'], ['logs', '작업 데이터', 'pcNavList'],
-    ['statement', '거래명세표', 'pcNavStatement'], ['quote', '견적서', 'pcNavQuote'], ['order', '발주', 'pcNavOrder'],
-    ['stock', '재고', 'pcNavStock'], ['leave', '직원 연차', 'pcNavLeave'],
-    ['clients', '거래처', 'pcNavClient'], ['products', '품목 관리', 'pcNavProducts'], ['blend', '배합', 'pcNavBlend'], ['cblend', '업체별 배합', 'pcNavCBlend'],
+    ['blend', '원자재 및 첨가제', 'pcNavBlend'],
+    ['statement', '거래명세표', 'pcNavStatement'], ['quote', '견적서', 'pcNavQuote'], ['order', '발주', 'pcNavOrder'], ['products', '품목 관리', 'pcNavProducts'],
+    ['stock', '재고', 'pcNavStock'],
+    ['clients', '거래처', 'pcNavClient'], ['leave', '직원 연차', 'pcNavLeave'],
     ['company', '회사 정보', 'pcNavCompany'], ['trash', '휴지통', 'pcNavTrash'], ['access', '로그인·권한', 'pcNavAccess'],
 ];
 const ALL_MENUS = MENUS.map(m => m[0]);
@@ -1627,7 +1691,7 @@ function applyPerms() {
         su.innerHTML = n ? `<b>${esc(n)}</b><small>${esc(posLabel(auth.user.position))}</small><button type="button" onclick="pcLogout()">로그아웃</button>` : '';
     }
 }
-const firstAllowed = () => ['schedule', 'statement', 'quote', 'order', 'stock', 'leave', 'clients', 'products', 'blend', 'cblend', 'company', 'trash', 'access'].find(can);
+const firstAllowed = () => ['schedule', 'blend', 'statement', 'quote', 'order', 'products', 'stock', 'clients', 'leave', 'company', 'trash', 'access'].find(can);
 
 window.pcLogout = () => {
     if (!confirm('로그아웃할까요?')) return;
@@ -2413,6 +2477,7 @@ const origNav = navigateTo;
 navigateTo = function (pageId) {
     if ((pageId === 'formView' && !can('form')) || (pageId === 'listView' && !can('logs'))) { toast('이 메뉴를 볼 권한이 없어요'); return; }
     const r = origNav.apply(this, arguments);
+    if (pageId === 'listView' || pageId === 'formView') pushScreen('view:' + pageId);
     if (pageId === 'listView') { current = null; pcSetActive('pcNavList'); history.replaceState(null, '', '#logs'); }
     else if (pageId === 'formView') { current = null; pcSetActive(null); }
     return r;

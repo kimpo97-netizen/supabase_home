@@ -229,7 +229,7 @@
         .ps-input:focus { outline:none; background:#E8F3FF; border-color:#B9D6FF; }
         .ps-input.r { text-align:right; }
         /* 페이지 배경(#F2F4F6) 위 검색창은 흰 바탕 + 테두리로 구분 */
-        .ps-toolbar .ps-input, .ps-datenav .ps-input { background:#fff; border-color:#D1D6DB; padding-left:38px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238B95A1' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.5' y2='16.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:13px center; }
+        .ps-toolbar .ps-input, .ps-sched-search .ps-input, .ps-datenav .ps-input { background:#fff; border-color:#D1D6DB; padding-left:38px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238B95A1' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.5' y2='16.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:13px center; }
         .ps-datenav .ps-input { padding-left:12px; background-image:none; }
         .ps-toolbar .ps-input:focus { background-color:#fff; border-color:#3182F6; box-shadow:0 0 0 3px rgba(49,130,246,.15); }
         textarea.ps-input { resize:vertical; }
@@ -307,6 +307,20 @@
         .ps-perm th, .ps-perm td { text-align:center; white-space:nowrap; }
         .ps-perm th:first-child, .ps-perm td:first-child { text-align:left; position:sticky; left:0; background:#fff; }
         .ps-perm input { width:18px; height:18px; accent-color:#3182F6; }
+        /* 뒤로가기 (반응형에서만) */
+        .pc-title-row { display:flex; align-items:center; gap:2px; min-width:0; }
+        .pc-back { display:none; width:36px; height:36px; margin-left:-8px; border-radius:50%; align-items:center; justify-content:center; color:#191F28; flex-shrink:0; }
+        .pc-back:active { background:#F2F4F6; }
+        @media (max-width:1024px) { .pc-back, #listView > header .pc-title-row > .pc-back { display:inline-flex !important; } .ps-doc-statement .col-no { display:none; } }
+        .ps-sched-search { margin:-4px 0 16px; }
+        .ps-sched-search input { max-width:420px; }
+        @media (max-width:640px) { .ps-sched-search input { max-width:none; } }
+        #psSchedResults { margin-bottom:16px; }
+        .ps-myleave { display:flex; align-items:center; gap:14px; padding:16px 20px; margin-bottom:16px; }
+        .ps-myleave .n { font-size:26px; font-weight:800; color:#3182F6; letter-spacing:-0.5px; }
+        .ps-myleave .n small { font-size:15px; font-weight:700; margin-left:2px; }
+        .ps-myleave .l { font-size:13px; color:#8B95A1; }
+        .ps-myleave .t { font-size:15px; font-weight:700; color:#191F28; }
         .ps-user-list { display:flex; flex-direction:column; gap:8px; }
         .ps-user-opt { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-radius:12px; border:1.5px solid #E5E8EB; font-size:16px; text-align:left; }
         .ps-user-opt span { font-size:13px; color:#8B95A1; }
@@ -589,24 +603,23 @@
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavSchedule" class="pc-nav" onclick="pcOpenSection('schedule')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>오늘의 일정</button>
             <button type="button" id="pcNavList" class="pc-nav" onclick="navigateTo('listView')"><span class="ic" style="background:#E6F7EF;color:#12A26A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span>작업 데이터</button>
+            <button type="button" id="pcNavBlend" class="pc-nav" onclick="pcOpenSection('blend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>원자재 및 첨가제</button>
         </div>
         <div class="pc-group">문서</div>
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavStatement" class="pc-nav" onclick="pcOpenSection('statement')"><span class="ic" style="background:#F3EEFF;color:#7B5CF0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></span>거래명세표</button>
             <button type="button" id="pcNavQuote" class="pc-nav" onclick="pcOpenSection('quote')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h4"/><path d="M15 15h1.5a1.5 1.5 0 0 1 0 3H15"/></svg></span>견적서</button>
             <button type="button" id="pcNavOrder" class="pc-nav" onclick="pcOpenSection('order')"><span class="ic" style="background:#FFF4E0;color:#E08A00"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6.5"/></svg></span>발주</button>
+            <button type="button" id="pcNavProducts" class="pc-nav" onclick="pcOpenSection('products')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>품목 관리</button>
         </div>
         <div class="pc-group">관리</div>
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavStock" class="pc-nav" onclick="pcOpenSection('stock')"><span class="ic" style="background:#E6F7EF;color:#12A26A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>재고</button>
-            <button type="button" id="pcNavLeave" class="pc-nav" onclick="pcOpenSection('leave')"><span class="ic" style="background:#FDECEE;color:#F04452"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></span>직원 연차</button>
         </div>
         <div class="pc-group">설정</div>
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavClient" class="pc-nav" onclick="pcOpenSection('clients')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span>거래처</button>
-            <button type="button" id="pcNavProducts" class="pc-nav" onclick="pcOpenSection('products')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>품목 관리</button>
-            <button type="button" id="pcNavBlend" class="pc-nav" onclick="pcOpenSection('blend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>배합</button>
-            <button type="button" id="pcNavCBlend" class="pc-nav" onclick="pcOpenSection('cblend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>업체별 배합</button>
+            <button type="button" id="pcNavLeave" class="pc-nav" onclick="pcOpenSection('leave')"><span class="ic" style="background:#FDECEE;color:#F04452"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></span>직원 연차</button>
             <button type="button" id="pcNavCompany" class="pc-nav" onclick="pcOpenCompany()"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span>회사 정보</button>
             <button type="button" id="pcNavAccess" class="pc-nav" onclick="pcOpenSection('access')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></span>로그인·권한</button>
             <button type="button" id="pcNavTrash" class="pc-nav" onclick="pcOpenSection('trash')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></span>휴지통</button>
@@ -624,7 +637,7 @@
     <!-- ============================================== -->
     <div id="listView" class="page-view active bg-toss-bg pb-[100px]">
         <header class="sticky top-0 bg-toss-bg/90 backdrop-blur-md z-40 px-5 pt-8 pb-2 flex justify-between items-center">
-            <h1 class="text-[24px] font-bold text-toss-text tracking-tight">작업 데이터</h1>
+            <div class="pc-title-row"><button type="button" class="pc-back" onclick="pcBack()" aria-label="뒤로가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button><h1 class="text-[24px] font-bold text-toss-text tracking-tight">작업 데이터</h1></div>
             <div class="flex items-center gap-2">
                 <button type="button" id="pcAddLog" onclick="navigateTo('formView')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>추가</button>
                 <button type="button" onclick="openManageMenu()" class="w-10 h-10 flex items-center justify-center bg-white border border-toss-border rounded-full shadow-sm active:scale-95 transition-transform text-[18px] leading-none">⚙️</button>
@@ -686,7 +699,7 @@
     <div id="formView" class="page-view bg-white pb-[100px]">
         
         <header class="sticky top-0 bg-white/90 backdrop-blur-md z-40 px-4 pt-6 pb-4 flex items-center gap-2">
-            <button onclick="navigateTo('listView')" class="p-2 -ml-2 rounded-full active:bg-toss-bg transition-colors flex items-center justify-center">
+            <button onclick="pcBack()" class="p-2 -ml-2 rounded-full active:bg-toss-bg transition-colors flex items-center justify-center">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#191F28" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
@@ -4094,6 +4107,6 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
 })();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612132053"></script>
+<script src="pc-sections.js?v=202612132126"></script>
 </body>
 </html>
