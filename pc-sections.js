@@ -252,6 +252,7 @@ const SECTIONS = {
     products:  { nav: 'pcNavProducts',  render: v => renderProducts(v) },
     trash:     { nav: 'pcNavTrash',     render: v => renderTrash(v) },
     company:   { nav: 'pcNavCompany',   render: v => renderCompany(v) },
+    access:    { nav: 'pcNavAccess',    render: v => renderAccess(v) },
 };
 let current = null;
 const view = () => document.getElementById('pcSectionView');
@@ -262,6 +263,12 @@ function pcSetActive(id) {
 
 window.pcOpenSection = async function (key) {
     if (!SECTIONS[key]) key = 'schedule';
+    if (!auth.user) return;
+    if (!can(key)) {
+        const alt = firstAllowed();
+        if (!alt) { if (can('form')) navigateTo('formView'); else if (can('logs')) navigateTo('listView'); return; }
+        key = alt;
+    }
     const switching = current !== key || !document.getElementById('pcSectionView').classList.contains('active');
     current = key;
     if (!view().classList.contains('active')) navigateTo('pcSectionView');
@@ -311,17 +318,23 @@ async function renderSchedule(v) {
     if (current !== 'schedule') return;
 
     const t = today();
-    const todays = store.schedules.filter(s => s.date === d);
+    const isToday = d === t;
+    const md = x => { const z = parseYmd(x); return `${z.getMonth() + 1}/${z.getDate()}`; };
+    /* 오늘: 오늘 일정 + 완료 안 한 지난 일정은 완료할 때까지 계속 표시 */
+    const todays = store.schedules.filter(s => s.date === d || (isToday && s.date < d && !s.done))
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     const incoming = store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date === d);
     const late = store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date && x.due_date < t);
-    const offs = store.leaves.filter(l => l.start_date <= d && l.end_date >= d);
+    /* 직원 연차: 오늘 화면에선 등록한 연차를 끝나는 날이 지날 때까지 계속 표시 */
+    const offs = store.leaves.filter(l => isToday ? l.end_date >= d : (l.start_date <= d && l.end_date >= d))
+        .sort((a, b) => a.start_date.localeCompare(b.start_date));
     const low = lowItems();
     const upTo = addDays(d, 7);
     const upcoming = [
         ...store.schedules.filter(s => s.date > d && s.date <= upTo).map(s => ({ date: s.date, time: s.time, kind: s.kind, title: s.title, sub: s.client_name, act: 'toggle', id: s.id, sched: true, done: !!s.done })),
         ...store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date > d && x.due_date <= upTo)
             .map(x => ({ date: x.due_date, kind: '입고', title: `${x.client_name || '공급처 미입력'} 입고 예정`, subHtml: itemsSummary(x.items), act: 'open-order', id: x.id })),
-        ...store.leaves.filter(l => l.end_date > d && l.start_date <= upTo)
+        ...store.leaves.filter(l => !isToday && l.end_date > d && l.start_date <= upTo)
             .map(l => ({ date: l.start_date > d ? l.start_date : addDays(d, 1), kind: '연차', label: '직원 ' + (l.kind || '연차'), title: empName(l.employee_id), sub: [l.start_date === l.end_date ? '' : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '), act: 'go', sec: 'leave' })),
     ].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
@@ -330,7 +343,7 @@ async function renderSchedule(v) {
     const editBtn = id => `<button type="button" class="ps-btn sm ps-edit" data-act="edit-s" data-id="${id}">수정</button>`;
     const schedRow = s => `
         <div class="ps-li ps-tog ${s.done ? 'done' : ''}" data-act="toggle" data-id="${s.id}" title="${s.done ? '누르면 원래대로' : '누르면 완료'}">
-            <div class="ps-time">${esc(s.time || '종일')}</div>
+            ${s.date < d ? `<div class="ps-time ps-late" title="${dateLabel(s.date)} 일정 · 아직 완료 안 됨">${md(s.date)}</div>` : `<div class="ps-time">${esc(s.time || '종일')}</div>`}
             ${badge(s.kind)}
             <div class="ps-li-main">
                 <div class="t">${esc(s.title)}</div>
@@ -344,8 +357,8 @@ async function renderSchedule(v) {
             <div class="ps-li"><div class="ps-time">종일</div>${badge('입고')}
                 <div class="ps-li-main" data-act="open-order" data-id="${x.id}"><div class="t">${esc(x.client_name || '공급처 미입력')} 입고 예정</div><div class="s">발주 ${esc(x.doc_no)} · ${itemsSummary(x.items)}</div></div></div>`),
         ...offs.map(l => `
-            <div class="ps-li"><div class="ps-time">종일</div>${badge('연차', '직원 ' + (l.kind || '연차'))}
-                <div class="ps-li-main" data-act="go" data-sec="leave"><div class="t">${esc(empName(l.employee_id))}</div>${l.memo ? `<div class="s">${esc(l.memo)}</div>` : ''}</div></div>`),
+            <div class="ps-li"><div class="ps-time">${l.start_date > d ? md(l.start_date) : '종일'}</div>${badge('연차', '직원 ' + (l.kind || '연차'))}
+                <div class="ps-li-main" data-act="go" data-sec="leave"><div class="t">${esc(empName(l.employee_id))}</div>${(() => { const sub = [l.start_date === l.end_date ? (l.start_date > d ? shortDate(l.start_date) : '') : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '); return sub ? `<div class="s">${esc(sub)}</div>` : ''; })()}</div></div>`),
     ];
 
     v.innerHTML = `
@@ -1558,6 +1571,280 @@ async function openCompanyEditor() {
 window.pcOpenCompany = () => pcOpenSection('company');
 
 /* =====================================================================
+   로그인 (직원 이름 + PIN) · 직책별 메뉴 권한
+   ===================================================================== */
+const MENUS = [
+    ['form', '새 작업 기록', 'pcNavNew'], ['schedule', '오늘의 일정', 'pcNavSchedule'], ['logs', '작업 데이터', 'pcNavList'],
+    ['statement', '거래명세표', 'pcNavStatement'], ['quote', '견적서', 'pcNavQuote'], ['order', '발주', 'pcNavOrder'],
+    ['stock', '재고', 'pcNavStock'], ['leave', '직원 연차', 'pcNavLeave'],
+    ['clients', '거래처', 'pcNavClient'], ['products', '품목 관리', 'pcNavProducts'], ['blend', '배합', 'pcNavBlend'], ['cblend', '업체별 배합', 'pcNavCBlend'],
+    ['company', '회사 정보', 'pcNavCompany'], ['trash', '휴지통', 'pcNavTrash'], ['access', '로그인·권한', 'pcNavAccess'],
+];
+const ALL_MENUS = MENUS.map(m => m[0]);
+const DEFAULT_MENUS = ['form', 'schedule', 'logs'];
+const SESSION_KEY = 'pcSession';
+/* 자동 로그인: 켜면 이 기기에 계속 저장(localStorage), 끄면 브라우저를 닫을 때까지만(sessionStorage) */
+const getSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; } };
+const setSession = (v, keep) => {
+    localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY);
+    (keep ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(v));
+};
+const updateSession = v => { const keep = !!localStorage.getItem(SESSION_KEY); setSession(v, keep); };
+const clearSession = () => { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); };
+const auth = { user: null, roles: {} };
+const posKey = p => (p || '').trim();
+const posLabel = p => posKey(p) || '직책 없음';
+const can = k => !!auth.user && (auth.roles[posKey(auth.user.position)] || DEFAULT_MENUS).includes(k);
+window.pcCan = can;
+
+async function pinHash(id, pin) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`serin-work:${id}:${pin}`));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function loadRoles() {
+    const d = await q(sb.from('work_settings').select('*').eq('key', 'roles'));
+    auth.roles = (d[0] && d[0].value) || {};
+}
+async function saveRoles() {
+    await q(sb.from('work_settings').upsert({ key: 'roles', value: auth.roles, updated_at: new Date().toISOString() }));
+}
+
+function applyPerms() {
+    MENUS.forEach(([k, , id]) => { const el = document.getElementById(id); if (el) el.style.display = can(k) ? '' : 'none'; });
+    const mob = document.getElementById('pcNavMobile'); if (mob) mob.style.display = can('access') ? '' : 'none';
+    /* 메뉴가 다 숨겨진 묶음은 제목도 숨김 */
+    document.querySelectorAll('#pcSidebar .pc-group').forEach(g => {
+        const box = g.nextElementSibling;
+        const any = box && [...box.querySelectorAll('.pc-nav')].some(b => b.style.display !== 'none');
+        g.style.display = any ? '' : 'none';
+    });
+    const n = auth.user ? auth.user.name : '';
+    document.querySelectorAll('.tb-user-name').forEach(e => e.textContent = n || '로그인');
+    document.querySelectorAll('.tb-user').forEach(b => b.classList.toggle('empty', !n));
+    const su = document.getElementById('pcSideUser');
+    if (su) {
+        su.classList.toggle('on', !!n);
+        su.innerHTML = n ? `<b>${esc(n)}</b><small>${esc(posLabel(auth.user.position))}</small><button type="button" onclick="pcLogout()">로그아웃</button>` : '';
+    }
+}
+const firstAllowed = () => ['schedule', 'statement', 'quote', 'order', 'stock', 'leave', 'clients', 'products', 'blend', 'cblend', 'company', 'trash', 'access'].find(can);
+
+window.pcLogout = () => {
+    if (!confirm('로그아웃할까요?')) return;
+    clearSession();
+    location.hash = '';
+    location.reload();
+};
+window.pcUserMenu = () => {
+    if (!auth.user) return;
+    const m = openModal({
+        title: '로그인 정보', width: 380,
+        body: `<div style="font-size:18px;font-weight:700">${esc(auth.user.name)}</div>
+            <div class="ps-mute" style="margin-top:4px">${esc(posLabel(auth.user.position))}</div>`,
+        foot: `<button type="button" class="ps-btn red" data-out style="margin-left:auto">로그아웃</button>`,
+    });
+    m.$('[data-out]').onclick = () => { m.close(true); pcLogout(); };
+};
+
+/* 로그인 화면 */
+const loginBody = () => document.getElementById('pcLoginBody');
+const failKey = 'pcLoginFail';
+function lockWait() {
+    const f = JSON.parse(localStorage.getItem(failKey) || '{"n":0,"t":0}');
+    return f.n >= 5 ? Math.max(0, Math.ceil((f.t + 30000 - Date.now()) / 1000)) : 0;
+}
+function showLogin(msg) {
+    document.body.classList.add('pc-locked');
+    loginBody().innerHTML = `
+        <form class="pl-form" autocomplete="off">
+            <label>이름</label>
+            <input name="name" placeholder="이름" autocomplete="username">
+            <label>PIN 번호</label>
+            <input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••" autocomplete="current-password">
+            <label class="pl-auto"><input type="checkbox" name="auto" ${localStorage.getItem('pcAutoLogin') === '0' ? '' : 'checked'}> 자동 로그인</label>
+            <div class="pl-err">${esc(msg || '')}</div>
+            <button type="submit" class="pl-btn">로그인</button>
+        </form>`;
+    const f = loginBody().querySelector('form');
+    f.elements['name'].focus();
+    f.onsubmit = async e => {
+        e.preventDefault();
+        const err = f.querySelector('.pl-err'), w = lockWait();
+        if (w) { err.textContent = `여러 번 틀렸어요. ${w}초 뒤에 다시 해 주세요.`; return; }
+        const name = f.elements['name'].value.trim(), pin = f.elements['pin'].value.trim();
+        if (!name || !pin) { err.textContent = '이름과 PIN을 넣어 주세요.'; return; }
+        f.querySelector('button').disabled = true;
+        try {
+            const rows = await q(sb.from('work_employees').select('*').eq('name', name).eq('active', true));
+            let hit = null;
+            for (const r of rows) if (r.pin_hash && r.pin_hash === await pinHash(r.id, pin)) hit = r;
+            if (!hit) {
+                const fl = JSON.parse(localStorage.getItem(failKey) || '{"n":0,"t":0}');
+                localStorage.setItem(failKey, JSON.stringify({ n: fl.n + 1, t: Date.now() }));
+                err.textContent = '이름 또는 PIN이 맞지 않아요.'; f.elements['pin'].value = ''; f.elements['pin'].focus();
+                return;
+            }
+            localStorage.removeItem(failKey);
+            const keep = f.elements['auto'].checked;
+            localStorage.setItem('pcAutoLogin', keep ? '1' : '0');
+            setSession({ id: hit.id, h: hit.pin_hash.slice(0, 16) }, keep);
+            await enterApp(hit);
+        } catch (ex) { err.textContent = '로그인하지 못했어요: ' + (ex.message || ex); }
+        finally { f.querySelector('button').disabled = false; }
+    };
+}
+
+/* 처음 한 번: PIN 가진 직원이 없을 때 → 관리자 만들기 */
+async function showFirstSetup() {
+    await load.employees();
+    const emps = store.employees.filter(e => e.active !== false);
+    loginBody().innerHTML = `
+        <form class="pl-form" autocomplete="off">
+            <div class="pl-note">처음 한 번만 설정해요. 여기서 만든 사람의 <b>직책</b>은 모든 메뉴와 <b>로그인·권한</b> 관리를 쓸 수 있어요.</div>
+            ${emps.length ? `<label>관리자 직원</label>
+                <select name="emp">${emps.map(e => `<option value="${e.id}">${esc(e.name)}${e.position ? ` · ${esc(e.position)}` : ''}</option>`).join('')}</select>`
+            : `<label>이름</label><input name="ename" placeholder="이름">
+               <label>직책</label><input name="epos" placeholder="예: 대표">`}
+            <label>PIN 번호 (숫자 4~6자리)</label>
+            <input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••">
+            <label>PIN 한 번 더</label>
+            <input name="pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••">
+            <div class="pl-err"></div>
+            <button type="submit" class="pl-btn">설정하고 시작하기</button>
+        </form>`;
+    const f = loginBody().querySelector('form');
+    f.onsubmit = async e => {
+        e.preventDefault();
+        const err = f.querySelector('.pl-err');
+        const pin = f.elements['pin'].value.trim();
+        if (!/^\d{4,6}$/.test(pin)) { err.textContent = 'PIN은 숫자 4~6자리로 넣어 주세요.'; return; }
+        if (pin !== f.elements['pin2'].value.trim()) { err.textContent = '두 PIN이 달라요.'; return; }
+        f.querySelector('button').disabled = true;
+        try {
+            let emp;
+            if (f.elements['emp']) emp = emps.find(x => x.id === f.elements['emp'].value);
+            else {
+                const name = f.elements['ename'].value.trim(); if (!name) { err.textContent = '이름을 넣어 주세요.'; return; }
+                emp = await saveRow('work_employees', { name, position: f.elements['epos'].value.trim() || null, active: true });
+            }
+            const h = await pinHash(emp.id, pin);
+            await q(sb.from('work_employees').update({ pin_hash: h }).eq('id', emp.id));
+            await loadRoles();
+            auth.roles[posKey(emp.position)] = [...ALL_MENUS];
+            await saveRoles();
+            setSession({ id: emp.id, h: h.slice(0, 16) }, true);
+            await enterApp({ ...emp, pin_hash: h });
+            toast('설정했어요. 로그인·권한에서 다른 직원 PIN을 정해 주세요');
+        } catch (ex) { err.textContent = '설정하지 못했어요: ' + (ex.message || ex); }
+        finally { f.querySelector('button').disabled = false; }
+    };
+}
+
+let started = false;
+async function enterApp(user) {
+    auth.user = user;
+    await loadRoles();
+    applyPerms();
+    document.body.classList.remove('pc-locked');
+    if (!started) { started = true; startApp(); }
+}
+
+async function pcAuthStart() {
+    try {
+        const sess = getSession();
+        const anyPin = await q(sb.from('work_employees').select('id').not('pin_hash', 'is', null).limit(1));
+        if (!anyPin.length) { clearSession(); return showFirstSetup(); }
+        if (sess && sess.id) {
+            const r = await q(sb.from('work_employees').select('*').eq('id', sess.id));
+            const u = r[0];
+            if (u && u.active !== false && u.pin_hash && u.pin_hash.slice(0, 16) === sess.h) return enterApp(u);
+            clearSession();
+            return showLogin('다시 로그인해 주세요.');
+        }
+        showLogin();
+    } catch (ex) {
+        if (missingTables || /pin_hash/.test(ex.message || '')) loginBody().innerHTML = '<div class="pl-err">로그인 준비가 안 됐어요. 작업앱_supabase_PC섹션.sql을 실행해 주세요.</div>';
+        else loginBody().innerHTML = `<div class="pl-err">불러오지 못했어요: ${esc(ex.message || ex)}</div><button class="pl-btn" style="width:100%" onclick="location.reload()">다시 시도</button>`;
+    }
+}
+
+/* ---------- 설정 > 로그인·권한 ---------- */
+async function renderAccess(v) {
+    await Promise.all([load.employees(), loadRoles()]);
+    if (current !== 'access') return;
+    const emps = store.employees.filter(e => e.active !== false);
+    const positions = [...new Set(emps.map(e => posKey(e.position)))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+    const perms = p => auth.roles[p] || DEFAULT_MENUS;
+    v.innerHTML = `
+    <div class="ps-wrap">
+        <div class="ps-head"><div class="ps-title">로그인·권한</div></div>
+        <div class="ps-card ps-sec">
+            <div class="ps-sec-h">직원 PIN</div>
+            <div class="pc-scroll"><table class="pc-table">
+                <thead><tr><th>이름</th><th>직책</th><th>PIN</th><th style="text-align:right"></th></tr></thead>
+                <tbody>${emps.map(e => `<tr>
+                    <td><b>${esc(e.name)}</b>${auth.user && e.id === auth.user.id ? ' <span class="ps-mute">(나)</span>' : ''}</td>
+                    <td>${esc(posLabel(e.position))}</td>
+                    <td>${e.pin_hash ? '<span style="color:#12A26A;font-weight:700">설정됨</span>' : '<span class="ps-mute">없음 (로그인 불가)</span>'}</td>
+                    <td style="text-align:right;white-space:nowrap">
+                        <button type="button" class="ps-btn sm" data-act="pin" data-id="${e.id}">${e.pin_hash ? 'PIN 바꾸기' : 'PIN 정하기'}</button>
+                        ${e.pin_hash && !(auth.user && e.id === auth.user.id) ? `<button type="button" class="ps-btn sm red" data-act="unpin" data-id="${e.id}">PIN 지우기</button>` : ''}
+                    </td></tr>`).join('')}</tbody>
+            </table></div>
+            <div class="ps-hint" style="margin:12px 16px 16px">직원 추가·직책 변경은 <a href="#" data-act="go-leave">직원 연차</a>에서 해요. 퇴사 처리한 직원은 로그인할 수 없어요.</div>
+        </div>
+        <div class="ps-card ps-sec" style="margin-top:16px">
+            <div class="ps-sec-h">직책별로 볼 수 있는 메뉴</div>
+            <div class="pc-scroll"><table class="pc-table ps-perm">
+                <thead><tr><th>직책</th>${MENUS.map(m => `<th>${m[1]}</th>`).join('')}</tr></thead>
+                <tbody>${positions.map(p => `<tr data-pos="${esc(p)}"><td><b>${esc(posLabel(p))}</b></td>${MENUS.map(m => `<td><input type="checkbox" data-k="${m[0]}" ${perms(p).includes(m[0]) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody>
+            </table></div>
+            <div style="display:flex;align-items:center;gap:10px;padding:14px 16px">
+                <span class="ps-mute" style="font-size:13px">처음 정하지 않은 직책은 새 작업 기록·오늘의 일정·작업 데이터만 보여요. '로그인·권한'을 켠 직책이 관리자예요.</span>
+                <button type="button" class="ps-btn pri" data-act="save-perm" style="margin-left:auto">권한 저장</button>
+            </div>
+        </div>
+    </div>`;
+    v.onclick = async e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const a = b.dataset.act, emp = store.employees.find(x => x.id === b.dataset.id);
+        if (a === 'go-leave') { e.preventDefault(); pcOpenSection('leave'); }
+        else if (a === 'pin') openPinEditor(emp);
+        else if (a === 'unpin') {
+            if (!confirm(`${emp.name}님의 PIN을 지울까요? 지우면 로그인할 수 없어요.`)) return;
+            await q(sb.from('work_employees').update({ pin_hash: null }).eq('id', emp.id)); toast('PIN을 지웠어요'); rerender();
+        }
+        else if (a === 'save-perm') {
+            const next = { ...auth.roles };
+            v.querySelectorAll('tr[data-pos]').forEach(tr => { next[tr.dataset.pos] = [...tr.querySelectorAll('input:checked')].map(i => i.dataset.k); });
+            const mine = posKey(auth.user.position);
+            if (!(next[mine] || []).includes('access')) { alert(`내 직책(${posLabel(mine)})의 '로그인·권한'은 끌 수 없어요. 관리할 사람이 없어져요.`); return; }
+            auth.roles = next; await saveRoles(); applyPerms(); toast('권한을 저장했어요');
+        }
+    };
+}
+function openPinEditor(emp) {
+    const m = openModal({
+        title: `${esc(emp.name)} PIN ${emp.pin_hash ? '바꾸기' : '정하기'}`, width: 400,
+        body: `<label class="ps-label">새 PIN (숫자 4~6자리)</label>
+            <input class="ps-input" name="pin" type="password" inputmode="numeric" maxlength="6" style="letter-spacing:6px;font-size:18px">
+            <label class="ps-label" style="margin-top:12px">한 번 더</label>
+            <input class="ps-input" name="pin2" type="password" inputmode="numeric" maxlength="6" style="letter-spacing:6px;font-size:18px">`,
+        foot: `<button type="button" class="ps-btn" data-close>취소</button><button type="button" class="ps-btn pri" data-save>저장</button>`,
+    });
+    m.$('[name=pin]').focus();
+    m.$('[data-save]').onclick = async () => {
+        const pin = val(m, 'pin');
+        if (!/^\d{4,6}$/.test(pin)) return alert('PIN은 숫자 4~6자리로 넣어 주세요.');
+        if (pin !== val(m, 'pin2')) return alert('두 PIN이 달라요.');
+        const h = await pinHash(emp.id, pin);
+        await q(sb.from('work_employees').update({ pin_hash: h }).eq('id', emp.id));
+        if (auth.user && emp.id === auth.user.id) updateSession({ id: emp.id, h: h.slice(0, 16) });
+        m.close(true); toast(`${emp.name}님 PIN을 저장했어요`); rerender();
+    };
+}
+
+/* =====================================================================
    5. 재고
    ===================================================================== */
 const STOCK_CATS = ['원자재', '첨가제', '제품', '부자재', '기타'];
@@ -2124,15 +2411,19 @@ sec.addEventListener('animationend', e => { if (e.animationName === 'fadeSlideIn
 /* 화면 이동 시 사이드바 표시 + 주소(#) 기억 */
 const origNav = navigateTo;
 navigateTo = function (pageId) {
+    if ((pageId === 'formView' && !can('form')) || (pageId === 'listView' && !can('logs'))) { toast('이 메뉴를 볼 권한이 없어요'); return; }
     const r = origNav.apply(this, arguments);
     if (pageId === 'listView') { current = null; pcSetActive('pcNavList'); history.replaceState(null, '', '#logs'); }
     else if (pageId === 'formView') { current = null; pcSetActive(null); }
     return r;
 };
 
-/* 처음 열 때: 주소 뒤 #섹션 → 그 화면, 없으면 오늘의 일정 */
-const initial = location.hash.slice(1);
-if (initial === 'logs') pcSetActive('pcNavList');
-else pcOpenSection(SECTIONS[initial] ? initial : 'schedule');
+/* 처음 열 때: 로그인 확인 → 주소 뒤 #섹션 → 그 화면, 없으면 오늘의 일정 */
+function startApp() {
+    const initial = location.hash.slice(1);
+    if (initial === 'logs' && can('logs')) { origNav('listView'); pcSetActive('pcNavList'); }
+    else pcOpenSection(SECTIONS[initial] ? initial : 'schedule');
+}
+pcAuthStart();
 
 })();

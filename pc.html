@@ -276,8 +276,41 @@
         .ps-li.ps-tog { cursor:pointer; user-select:none; transition:background .12s; }
         .ps-li.ps-tog:hover { background:#F9FAFB; }
         .ps-li.ps-tog.done .ps-time { color:#B0B8C1; }
+        .ps-time.ps-late { color:#F04452; }
         .ps-edit { flex-shrink:0; margin-left:auto; }
         .ps-li.done .ps-edit { opacity:.45; }
+        /* 로그인 */
+        #pcLogin { display:none; position:fixed; inset:0; z-index:300; background:#F2F4F6; align-items:center; justify-content:center; padding:20px; overflow-y:auto; }
+        body.pc-locked { overflow:hidden; }
+        body.pc-locked #pcLogin { display:flex; }
+        .pl-box { width:100%; max-width:380px; background:#fff; border-radius:24px; padding:36px 28px 28px; box-shadow:0 10px 40px rgba(0,0,0,.06); text-align:center; }
+        .pl-logo { width:64px; height:64px; border-radius:16px; border:1px solid #E5E8EB; display:block; margin:0 auto 12px; }
+        .pl-name { font-size:22px; font-weight:800; letter-spacing:-0.5px; color:#191F28; }
+        .pl-sub { font-size:13px; color:#8B95A1; margin:2px 0 24px; }
+        .pl-wait { color:#8B95A1; font-size:14px; padding:12px 0; }
+        .pl-form { display:flex; flex-direction:column; gap:10px; text-align:left; }
+        .pl-form label { font-size:13px; color:#4E5968; font-weight:600; margin-top:4px; }
+        .pl-form input, .pl-form select { height:52px; border-radius:12px; border:1.5px solid #E5E8EB; padding:0 16px; font-size:17px; background:#F9FAFB; width:100%; }
+        .pl-form input:focus, .pl-form select:focus { outline:none; border-color:#3182F6; background:#fff; }
+        .pl-form input.pin { letter-spacing:6px; font-size:20px; }
+        .pl-btn { height:54px; border-radius:14px; background:#3182F6; color:#fff; font-size:17px; font-weight:700; margin-top:10px; }
+        .pl-btn:disabled { background:#B0B8C1; }
+        .pl-auto { display:flex; align-items:center; gap:8px; font-size:15px !important; color:#191F28 !important; margin-top:6px !important; cursor:pointer; }
+        .pl-auto input { width:20px !important; height:20px !important; accent-color:#3182F6; padding:0 !important; }
+        .pl-err { color:#F04452; font-size:14px; min-height:20px; text-align:center; }
+        .pl-note { font-size:13px; color:#4E5968; background:#F2F4F6; border-radius:12px; padding:12px 14px; line-height:1.6; text-align:left; margin-bottom:6px; }
+        .pc-side-user { display:none; align-items:center; gap:8px; margin:0 4px 8px; padding:10px 12px; border-radius:12px; background:#F9FAFB; }
+        .pc-side-user.on { display:flex; }
+        .pc-side-user b { font-size:14px; color:#191F28; }
+        .pc-side-user small { font-size:12px; color:#8B95A1; margin-left:4px; }
+        .pc-side-user button { margin-left:auto; font-size:12px; color:#4E5968; background:#fff; border:1px solid #E5E8EB; border-radius:8px; padding:5px 9px; }
+        .ps-perm th, .ps-perm td { text-align:center; white-space:nowrap; }
+        .ps-perm th:first-child, .ps-perm td:first-child { text-align:left; position:sticky; left:0; background:#fff; }
+        .ps-perm input { width:18px; height:18px; accent-color:#3182F6; }
+        .ps-user-list { display:flex; flex-direction:column; gap:8px; }
+        .ps-user-opt { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-radius:12px; border:1.5px solid #E5E8EB; font-size:16px; text-align:left; }
+        .ps-user-opt span { font-size:13px; color:#8B95A1; }
+        .ps-user-opt.on { border-color:#3182F6; background:#E8F3FF; }
         .ps-li.done .ps-edit:hover { opacity:.8; }
         .ps-ov { z-index:150; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; padding:24px; }
         .ps-modal { background:#fff; width:100%; max-height:90vh; border-radius:20px; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,.2); }
@@ -449,8 +482,15 @@
             #pcTopbar { display:flex; align-items:center; gap:8px; position:fixed; top:0; left:0; right:0; height:56px; padding:0 12px; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid #E5E8EB; z-index:70; }
             #pcTopbar .tb-menu { width:40px; height:40px; border-radius:10px; display:grid; place-items:center; color:#191F28; }
             #pcTopbar .tb-menu:hover { background:#F2F4F6; }
-            #pcTopbar .tb-logo { width:34px; height:34px; border-radius:9px; overflow:hidden; flex-shrink:0; background:#fff; border:1px solid #E5E8EB; }
+            #pcTopbar .tb-brand { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:8px; padding:4px 8px; border-radius:10px; max-width:calc(100% - 210px); }
+            #pcTopbar .tb-brand b { font-size:17px; font-weight:800; letter-spacing:-0.4px; color:#191F28; white-space:nowrap; }
+            #pcTopbar .tb-logo { width:32px; height:32px; border-radius:9px; overflow:hidden; flex-shrink:0; background:#fff; border:1px solid #E5E8EB; display:block; }
             #pcTopbar .tb-logo img { width:100%; height:100%; display:block; }
+            #pcTopbar .tb-user { margin-left:auto; height:36px; max-width:96px; padding:0 11px 0 9px; border-radius:18px; background:#F2F4F6; color:#191F28; font-size:14px; font-weight:700; display:flex; align-items:center; gap:5px; }
+            #pcTopbar .tb-user svg { width:16px; height:16px; flex-shrink:0; color:#4E5968; }
+            #pcTopbar .tb-user-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            #pcTopbar .tb-user.empty { background:#E8F3FF; color:#1B64DA; }
+            #pcTopbar .tb-user.empty svg { color:#1B64DA; }
             #pcTopbar .tb-title { font-size:17px; font-weight:800; letter-spacing:-0.3px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
             #pcTopbar .tb-new { height:38px; padding:0 14px; border-radius:10px; background:#3182F6; color:#fff; font-size:14px; font-weight:700; display:flex; align-items:center; gap:4px; white-space:nowrap; }
             #pcTopbar .tb-new svg { width:16px; height:16px; }
@@ -529,17 +569,23 @@
 <body class="text-toss-text font-sans">
     <div id="pcTopbar">
         <button type="button" class="tb-menu" onclick="pcDrawer(true)" aria-label="메뉴 열기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
-        <button type="button" class="tb-logo" onclick="pcGoHome()" aria-label="홈 (오늘의 일정)" title="홈"><img src="sr-logo.png" alt="세린실리콘"></button>
-        <div class="tb-title" id="pcTopTitle">세린실리콘</div>
-        <button type="button" class="tb-new" onclick="navigateTo('formView')" aria-label="새 작업 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>새 작업 기록</span></button>
+        <button type="button" class="tb-brand" onclick="pcGoHome()" aria-label="홈 (오늘의 일정)"><span class="tb-logo"><img src="sr-logo.png" alt=""></span><b>세린실리콘</b></button>
+        <button type="button" class="tb-user empty" onclick="pcUserMenu()" aria-label="로그인한 직원"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg><span class="tb-user-name">직원 선택</span></button>
     </div>
     <div id="pcScrim" onclick="pcDrawer(false)"></div>
+    <div id="pcLogin"><div class="pl-box">
+        <img src="sr-logo.png" alt="세린실리콘 로고" class="pl-logo">
+        <div class="pl-name">세린실리콘</div>
+        <div class="pl-sub">작업 앱</div>
+        <div id="pcLoginBody"><div class="pl-wait">확인 중입니다...</div></div>
+    </div></div>
+    <script>document.body.classList.add('pc-locked');</script>
     <aside id="pcSidebar">
         <button type="button" class="pc-brand" onclick="pcGoHome()" title="홈 (오늘의 일정)">
             <img src="sr-logo.png" alt="세린실리콘 로고">
             <span><b>세린실리콘</b><small>작업 앱 · PC</small></span>
         </button>
-        <button type="button" onclick="navigateTo('formView')" style="margin:0 4px 18px;background:#3182F6;color:#fff;font-size:15px;font-weight:700;padding:13px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(49,130,246,.25)"><span style="width:18px;height:18px;display:inline-flex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>새 작업 기록</button>
+        <button type="button" id="pcNavNew" onclick="navigateTo('formView')" style="margin:0 4px 18px;background:#3182F6;color:#fff;font-size:15px;font-weight:700;padding:13px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(49,130,246,.25)"><span style="width:18px;height:18px;display:inline-flex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>새 작업 기록</button>
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavSchedule" class="pc-nav" onclick="pcOpenSection('schedule')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>오늘의 일정</button>
             <button type="button" id="pcNavList" class="pc-nav" onclick="navigateTo('listView')"><span class="ic" style="background:#E6F7EF;color:#12A26A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span>작업 데이터</button>
@@ -562,10 +608,12 @@
             <button type="button" id="pcNavBlend" class="pc-nav" onclick="pcOpenSection('blend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>배합</button>
             <button type="button" id="pcNavCBlend" class="pc-nav" onclick="pcOpenSection('cblend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>업체별 배합</button>
             <button type="button" id="pcNavCompany" class="pc-nav" onclick="pcOpenCompany()"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span>회사 정보</button>
+            <button type="button" id="pcNavAccess" class="pc-nav" onclick="pcOpenSection('access')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></span>로그인·권한</button>
             <button type="button" id="pcNavTrash" class="pc-nav" onclick="pcOpenSection('trash')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></span>휴지통</button>
         </div>
         <div style="margin-top:auto;padding-top:16px">
-            <a href="작업 앱.html" class="pc-nav" style="text-decoration:none"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg></span>모바일 화면</a>
+            <div id="pcSideUser" class="pc-side-user"></div>
+            <a href="작업 앱.html" id="pcNavMobile" class="pc-nav" style="text-decoration:none"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg></span>모바일 화면</a>
         </div>
     </aside>
 
@@ -4046,6 +4094,6 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
 })();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612132008"></script>
+<script src="pc-sections.js?v=202612132053"></script>
 </body>
 </html>
