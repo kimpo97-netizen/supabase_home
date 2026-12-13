@@ -1858,6 +1858,7 @@ async function renderAccess(v) {
                     <td>${esc(posLabel(e.position))}</td>
                     <td>${e.pin_hash ? '<span style="color:#12A26A;font-weight:700">설정됨</span>' : '<span class="ps-mute">없음 (로그인 불가)</span>'}</td>
                     <td style="text-align:right;white-space:nowrap">
+                        <button type="button" class="ps-btn sm" data-act="rename" data-id="${e.id}">이름 바꾸기</button>
                         <button type="button" class="ps-btn sm" data-act="pin" data-id="${e.id}">${e.pin_hash ? 'PIN 바꾸기' : 'PIN 정하기'}</button>
                         ${e.pin_hash && !(auth.user && e.id === auth.user.id) ? `<button type="button" class="ps-btn sm red" data-act="unpin" data-id="${e.id}">PIN 지우기</button>` : ''}
                     </td></tr>`).join('')}</tbody>
@@ -1881,6 +1882,7 @@ async function renderAccess(v) {
         const a = b.dataset.act, emp = store.employees.find(x => x.id === b.dataset.id);
         if (a === 'go-leave') { e.preventDefault(); pcOpenSection('leave'); }
         else if (a === 'pin') openPinEditor(emp);
+        else if (a === 'rename') openNameEditor(emp);
         else if (a === 'unpin') {
             if (!confirm(`${emp.name}님의 PIN을 지울까요? 지우면 로그인할 수 없어요.`)) return;
             await q(sb.from('work_employees').update({ pin_hash: null }).eq('id', emp.id)); toast('PIN을 지웠어요'); rerender();
@@ -1893,6 +1895,28 @@ async function renderAccess(v) {
             auth.roles = next; await saveRoles(); applyPerms(); toast('권한을 저장했어요');
         }
     };
+}
+/* 직원 이름 바꾸기 — 로그인은 이름으로 찾으므로 재직 중인 다른 직원과 같은 이름은 막음 */
+function openNameEditor(emp) {
+    const m = openModal({
+        title: `${esc(emp.name)} 이름 바꾸기`, width: 400,
+        body: `<label class="ps-label">새 이름</label>
+            <input class="ps-input" name="nm" value="${esc(emp.name)}" maxlength="20" autocomplete="off">
+            <div class="ps-hint">바꾼 뒤에는 새 이름으로 로그인해요. PIN은 그대로예요.</div>`,
+        foot: `<button type="button" class="ps-btn" data-close>취소</button><button type="button" class="ps-btn pri" data-save>저장</button>`,
+    });
+    const inp = m.$('[name=nm]'); inp.focus(); inp.select();
+    m.$('[data-save]').onclick = async () => {
+        const name = val(m, 'nm').replace(/\s+/g, ' ');
+        if (!name) return alert('이름을 넣어 주세요.');
+        if (name === emp.name) { m.close(true); return; }
+        if (store.employees.some(x => x.id !== emp.id && x.active !== false && x.name === name)) return alert(`'${name}' 이름의 직원이 이미 있어요. 다른 이름으로 해 주세요.`);
+        await q(sb.from('work_employees').update({ name }).eq('id', emp.id));
+        emp.name = name;
+        if (auth.user && emp.id === auth.user.id) { auth.user.name = name; applyPerms(); }
+        m.close(true); toast(`이름을 '${name}'(으)로 바꿨어요`); rerender();
+    };
+    inp.onkeydown = e => { if (e.key === 'Enter') m.$('[data-save]').click(); };
 }
 function openPinEditor(emp) {
     const m = openModal({
