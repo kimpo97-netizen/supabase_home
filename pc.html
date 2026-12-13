@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>실리콘 작업 앱 (PC)</title>
+    <title>세린실리콘 작업 앱 (PC)</title>
+<link rel="icon" type="image/png" href="sr-logo.png">
+<link rel="apple-touch-icon" href="sr-logo.png">
     <!-- Pretendard 폰트 로드 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
     
@@ -204,6 +206,11 @@
 
         /* ===== 추가 섹션 (pc-sections.js) ===== */
         #pcSidebar { overflow-y:auto; }
+        .pc-brand { display:flex; align-items:center; gap:11px; margin:0 4px 20px; padding:6px 8px 6px 6px; border-radius:14px; text-align:left; transition:background .12s; }
+        .pc-brand:hover { background:#F2F4F6; }
+        .pc-brand img { width:42px; height:42px; border-radius:11px; flex-shrink:0; display:block; background:#fff; border:1px solid #E5E8EB; box-shadow:0 2px 6px rgba(15,34,74,.08); }
+        .pc-brand b { display:block; font-size:18px; font-weight:800; letter-spacing:-0.4px; color:#191F28; }
+        .pc-brand small { display:block; font-size:12px; color:#8B95A1; margin-top:1px; }
         #pcSidebar .pc-group { font-size:12px; font-weight:600; color:#8B95A1; padding:16px 14px 6px; }
         #pcSidebar .pc-nav { padding:8px 12px; }
         #pcSectionView { background:#F2F4F6; }
@@ -266,6 +273,12 @@
         .ps-done.on { background:#F2F4F6; color:#4E5968; }
         .ps-done.on:hover { background:#E5E8EB; }
         .ps-li.done .ps-badge { opacity:.55; }
+        .ps-li.ps-tog { cursor:pointer; user-select:none; transition:background .12s; }
+        .ps-li.ps-tog:hover { background:#F9FAFB; }
+        .ps-li.ps-tog.done .ps-time { color:#B0B8C1; }
+        .ps-edit { flex-shrink:0; margin-left:auto; }
+        .ps-li.done .ps-edit { opacity:.45; }
+        .ps-li.done .ps-edit:hover { opacity:.8; }
         .ps-ov { z-index:150; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; padding:24px; }
         .ps-modal { background:#fff; width:100%; max-height:90vh; border-radius:20px; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,.2); }
         .ps-mh { display:flex; align-items:center; justify-content:space-between; padding:18px 24px 12px; border-bottom:1px solid #F2F4F6; }
@@ -436,6 +449,8 @@
             #pcTopbar { display:flex; align-items:center; gap:8px; position:fixed; top:0; left:0; right:0; height:56px; padding:0 12px; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid #E5E8EB; z-index:70; }
             #pcTopbar .tb-menu { width:40px; height:40px; border-radius:10px; display:grid; place-items:center; color:#191F28; }
             #pcTopbar .tb-menu:hover { background:#F2F4F6; }
+            #pcTopbar .tb-logo { width:34px; height:34px; border-radius:9px; overflow:hidden; flex-shrink:0; background:#fff; border:1px solid #E5E8EB; }
+            #pcTopbar .tb-logo img { width:100%; height:100%; display:block; }
             #pcTopbar .tb-title { font-size:17px; font-weight:800; letter-spacing:-0.3px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
             #pcTopbar .tb-new { height:38px; padding:0 14px; border-radius:10px; background:#3182F6; color:#fff; font-size:14px; font-weight:700; display:flex; align-items:center; gap:4px; white-space:nowrap; }
             #pcTopbar .tb-new svg { width:16px; height:16px; }
@@ -514,15 +529,16 @@
 <body class="text-toss-text font-sans">
     <div id="pcTopbar">
         <button type="button" class="tb-menu" onclick="pcDrawer(true)" aria-label="메뉴 열기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
-        <div class="tb-title" id="pcTopTitle">실리콘 작업</div>
+        <button type="button" class="tb-logo" onclick="pcGoHome()" aria-label="홈 (오늘의 일정)" title="홈"><img src="sr-logo.png" alt="세린실리콘"></button>
+        <div class="tb-title" id="pcTopTitle">세린실리콘</div>
         <button type="button" class="tb-new" onclick="navigateTo('formView')" aria-label="새 작업 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>새 작업 기록</span></button>
     </div>
     <div id="pcScrim" onclick="pcDrawer(false)"></div>
     <aside id="pcSidebar">
-        <div style="padding:0 14px 22px">
-            <div style="font-size:19px;font-weight:800;letter-spacing:-0.3px">실리콘 작업</div>
-            <div style="font-size:12px;color:#8B95A1;margin-top:2px">PC 버전</div>
-        </div>
+        <button type="button" class="pc-brand" onclick="pcGoHome()" title="홈 (오늘의 일정)">
+            <img src="sr-logo.png" alt="세린실리콘 로고">
+            <span><b>세린실리콘</b><small>작업 앱 · PC</small></span>
+        </button>
         <button type="button" onclick="navigateTo('formView')" style="margin:0 4px 18px;background:#3182F6;color:#fff;font-size:15px;font-weight:700;padding:13px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(49,130,246,.25)"><span style="width:18px;height:18px;display:inline-flex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>새 작업 기록</button>
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavSchedule" class="pc-nav" onclick="pcOpenSection('schedule')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>오늘의 일정</button>
@@ -3992,6 +4008,7 @@ document.addEventListener('keydown', e => {
 
 /* ===== 반응형: 좁은 화면 메뉴 · 상단 제목 · 표 가로 스크롤 ===== */
 function pcDrawer(open) { document.body.classList.toggle('pc-drawer', !!open); }
+function pcGoHome() { pcDrawer(false); if (typeof pcOpenSection === 'function') pcOpenSection('schedule'); window.scrollTo(0, 0); }
 document.getElementById('pcSidebar').addEventListener('click', e => {
     if (e.target.closest('button, a')) pcDrawer(false);
 });
@@ -4005,7 +4022,7 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
         if (document.getElementById('formView')?.classList.contains('active')) label = '작업 기록';
         else if (document.getElementById('listView')?.classList.contains('active')) label = '작업 데이터';
         else if (nav) label = nav.textContent.trim();
-        label = label || '실리콘 작업';
+        label = label || '세린실리콘';
         if (t.textContent !== label) t.textContent = label;
     };
     const wrapTables = root => {
@@ -4029,6 +4046,6 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
 })();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612131053"></script>
+<script src="pc-sections.js?v=202612132008"></script>
 </body>
 </html>

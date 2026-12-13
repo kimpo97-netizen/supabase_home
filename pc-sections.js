@@ -318,7 +318,7 @@ async function renderSchedule(v) {
     const low = lowItems();
     const upTo = addDays(d, 7);
     const upcoming = [
-        ...store.schedules.filter(s => s.date > d && s.date <= upTo).map(s => ({ date: s.date, time: s.time, kind: s.kind, title: s.title, sub: s.client_name, act: 'edit-s', id: s.id, sched: true, done: !!s.done })),
+        ...store.schedules.filter(s => s.date > d && s.date <= upTo).map(s => ({ date: s.date, time: s.time, kind: s.kind, title: s.title, sub: s.client_name, act: 'toggle', id: s.id, sched: true, done: !!s.done })),
         ...store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date > d && x.due_date <= upTo)
             .map(x => ({ date: x.due_date, kind: '입고', title: `${x.client_name || '공급처 미입력'} 입고 예정`, subHtml: itemsSummary(x.items), act: 'open-order', id: x.id })),
         ...store.leaves.filter(l => l.end_date > d && l.start_date <= upTo)
@@ -326,17 +326,17 @@ async function renderSchedule(v) {
     ].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
 
-    /* 완료 / 취소 버튼 (오른쪽 끝) */
-    const doneBtn = (id, done) => `<button type="button" class="ps-done ${done ? 'on' : ''}" data-act="toggle" data-id="${id}">${done ? '취소' : '완료'}</button>`;
+    /* 수정 버튼 (오른쪽 끝) — 줄의 다른 곳을 누르면 완료 ↔ 원래대로 */
+    const editBtn = id => `<button type="button" class="ps-btn sm ps-edit" data-act="edit-s" data-id="${id}">수정</button>`;
     const schedRow = s => `
-        <div class="ps-li ${s.done ? 'done' : ''}">
+        <div class="ps-li ps-tog ${s.done ? 'done' : ''}" data-act="toggle" data-id="${s.id}" title="${s.done ? '누르면 원래대로' : '누르면 완료'}">
             <div class="ps-time">${esc(s.time || '종일')}</div>
             ${badge(s.kind)}
-            <div class="ps-li-main" data-act="edit-s" data-id="${s.id}">
+            <div class="ps-li-main">
                 <div class="t">${esc(s.title)}</div>
                 ${(s.client_name || s.memo) ? `<div class="s">${esc([s.client_name, s.memo].filter(Boolean).join(' · '))}</div>` : ''}
             </div>
-            ${doneBtn(s.id, s.done)}
+            ${editBtn(s.id)}
         </div>`;
 
     const autoRows = [
@@ -381,11 +381,11 @@ async function renderSchedule(v) {
                 <div class="ps-card ps-sec">
                     <div class="ps-sec-h">다가오는 7일</div>
                     ${upcoming.length ? upcoming.map(u => `
-                        <div class="ps-li ${u.done ? 'done' : ''}" ${u.act ? `data-act="${u.act}" data-id="${u.id || ''}"${u.sec ? ` data-sec="${u.sec}"` : ''} style="cursor:pointer"` : ''}>
+                        <div class="ps-li ${u.sched ? 'ps-tog' : ''} ${u.done ? 'done' : ''}" ${u.act ? `data-act="${u.act}" data-id="${u.id || ''}"${u.sec ? ` data-sec="${u.sec}"` : ''} style="cursor:pointer"` : ''}>
                             <div class="ps-time" style="width:64px">${shortDate(u.date)}</div>
                             ${badge(u.kind, u.label)}
                             <div class="ps-li-main"><div class="t">${u.time ? `<span class="ps-mute">${esc(u.time)}</span> ` : ''}${esc(u.title)}</div>${u.subHtml ? `<div class="s">${u.subHtml}</div>` : u.sub ? `<div class="s">${esc(u.sub)}</div>` : ''}</div>
-                            ${u.sched ? doneBtn(u.id, u.done) : ''}
+                            ${u.sched ? editBtn(u.id) : ''}
                         </div>`).join('') : '<div class="ps-empty sm">7일 안에 잡힌 일이 없어요.</div>'}
                 </div>
                 ${late.length ? `
@@ -412,8 +412,10 @@ async function renderSchedule(v) {
         else if (a === 'new-s') openScheduleEditor(null);
         else if (a === 'edit-s') openScheduleEditor(store.schedules.find(s => s.id === id));
         else if (a === 'toggle') {
-            const s = store.schedules.find(x => x.id === id);
-            await q(sb.from('work_schedules').update({ done: !s.done }).eq('id', id)); rerender();
+            const s = store.schedules.find(x => x.id === id); if (!s) return;
+            const row = b.closest('.ps-li'); if (row) row.classList.toggle('done', !s.done);
+            s.done = !s.done;
+            await q(sb.from('work_schedules').update({ done: s.done }).eq('id', id)); rerender();
         }
         else if (a === 'go-logs') navigateTo('listView');
         else if (a === 'go-order') pcOpenSection('order');
@@ -580,12 +582,12 @@ async function renderDocs(v, kind) {
 async function docToSchedule(d) {
     if (!d) return;
     await load.schedules().catch(() => {});
-    const names = (d.items || []).filter(i => i.name).map(i => i.name + (i.qty ? ` ${fmtQty(i.qty)}${i.unit || ''}` : ''));
-    const what = names.length ? names[0] + (names.length > 1 ? ` 외 ${names.length - 1}건` : '') : '';
+    const names = (d.items || []).filter(i => i.name).map(i => i.name + (i.qty ? `_${fmtQty(i.qty)}${i.unit || ''}` : ''));
+    const what = names.slice(0, 2).join(', ') + (names.length > 2 ? ` 외 ${names.length - 2}건` : '');
     const memo = `거래명세표 ${d.doc_no}`;
     const dup = store.schedules.find(s => (s.memo || '').includes(memo));
     if (dup && !confirm(`이 명세표는 ${dotDate(dup.date)} 일정에 이미 있어요. 하나 더 추가할까요?`)) return;
-    openScheduleEditor({ date: today(), kind: '납품', title: [d.client_name, what, '납품'].filter(Boolean).join(' '), client_name: d.client_name || '', memo }, { savedMsg: '오늘의 일정에 추가했어요' });
+    openScheduleEditor({ date: today(), kind: '작업', title: what, client_name: d.client_name || '', memo }, { savedMsg: '오늘의 일정에 추가했어요' });
 }
 
 function calcItems(list, mode) {
