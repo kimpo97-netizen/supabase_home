@@ -248,6 +248,7 @@ const SECTIONS = {
     leave:     { nav: 'pcNavLeave',     render: v => renderLeave(v) },
     clients:   { nav: 'pcNavClient',    render: v => renderClients(v) },
     blend:     { nav: 'pcNavBlend',     render: v => renderBlend(v) },
+    cblend:    { nav: 'pcNavCBlend',    render: v => renderClientBlends(v) },
     products:  { nav: 'pcNavProducts',  render: v => renderProducts(v) },
     trash:     { nav: 'pcNavTrash',     render: v => renderTrash(v) },
     company:   { nav: 'pcNavCompany',   render: v => renderCompany(v) },
@@ -298,7 +299,7 @@ const badge = (k, label) => { const [bg, fg] = KIND_COLORS[k] || KIND_COLORS['�
    1. 오늘의 일정
    ===================================================================== */
 let schedDate = today();
-const SCHED_KINDS = ['납품', '작업', '미팅', '입고', '기타'];
+const SCHED_KINDS = ['작업', '납품', '미팅', '입고', '기타'];
 
 async function renderSchedule(v) {
     const d = schedDate;
@@ -317,37 +318,33 @@ async function renderSchedule(v) {
     const low = lowItems();
     const upTo = addDays(d, 7);
     const upcoming = [
-        ...store.schedules.filter(s => s.date > d && s.date <= upTo).map(s => ({ date: s.date, time: s.time, kind: s.kind, title: s.title, sub: s.client_name, act: 'edit-s', id: s.id })),
+        ...store.schedules.filter(s => s.date > d && s.date <= upTo).map(s => ({ date: s.date, time: s.time, kind: s.kind, title: s.title, sub: s.client_name, act: 'edit-s', id: s.id, sched: true, done: !!s.done })),
         ...store.docs.filter(x => x.kind === 'order' && x.status !== '입고완료' && x.due_date > d && x.due_date <= upTo)
             .map(x => ({ date: x.due_date, kind: '입고', title: `${x.client_name || '공급처 미입력'} 입고 예정`, subHtml: itemsSummary(x.items), act: 'open-order', id: x.id })),
         ...store.leaves.filter(l => l.end_date > d && l.start_date <= upTo)
-            .map(l => ({ date: l.start_date > d ? l.start_date : addDays(d, 1), kind: '연차', label: l.kind, title: empName(l.employee_id), sub: l.start_date === l.end_date ? '' : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}` })),
+            .map(l => ({ date: l.start_date > d ? l.start_date : addDays(d, 1), kind: '연차', label: '직원 ' + (l.kind || '연차'), title: empName(l.employee_id), sub: [l.start_date === l.end_date ? '' : `${shortDate(l.start_date)} ~ ${shortDate(l.end_date)}`, l.memo || ''].filter(Boolean).join(' · '), act: 'go', sec: 'leave' })),
     ].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
-    const doneCnt = todays.filter(s => s.done).length;
-    const stat = (label, value, sub, act, color) => `
-        <button type="button" class="ps-stat" ${act ? `data-act="${act}"` : ''}>
-            <div class="l">${label}</div><div class="v" style="${color ? `color:${color}` : ''}">${value}</div><div class="s">${sub}</div>
-        </button>`;
 
+    /* 완료 / 취소 버튼 (오른쪽 끝) */
+    const doneBtn = (id, done) => `<button type="button" class="ps-done ${done ? 'on' : ''}" data-act="toggle" data-id="${id}">${done ? '취소' : '완료'}</button>`;
     const schedRow = s => `
         <div class="ps-li ${s.done ? 'done' : ''}">
-            <button type="button" class="ps-chk ${s.done ? 'on' : ''}" data-act="toggle" data-id="${s.id}" aria-label="완료">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             <div class="ps-time">${esc(s.time || '종일')}</div>
             ${badge(s.kind)}
             <div class="ps-li-main" data-act="edit-s" data-id="${s.id}">
                 <div class="t">${esc(s.title)}</div>
                 ${(s.client_name || s.memo) ? `<div class="s">${esc([s.client_name, s.memo].filter(Boolean).join(' · '))}</div>` : ''}
             </div>
+            ${doneBtn(s.id, s.done)}
         </div>`;
 
     const autoRows = [
         ...incoming.map(x => `
-            <div class="ps-li"><div class="ps-chk-ph"></div><div class="ps-time">종일</div>${badge('입고')}
+            <div class="ps-li"><div class="ps-time">종일</div>${badge('입고')}
                 <div class="ps-li-main" data-act="open-order" data-id="${x.id}"><div class="t">${esc(x.client_name || '공급처 미입력')} 입고 예정</div><div class="s">발주 ${esc(x.doc_no)} · ${itemsSummary(x.items)}</div></div></div>`),
         ...offs.map(l => `
-            <div class="ps-li"><div class="ps-chk-ph"></div><div class="ps-time">종일</div>${badge('연차', l.kind)}
+            <div class="ps-li"><div class="ps-time">종일</div>${badge('연차', '직원 ' + (l.kind || '연차'))}
                 <div class="ps-li-main" data-act="go" data-sec="leave"><div class="t">${esc(empName(l.employee_id))}</div>${l.memo ? `<div class="s">${esc(l.memo)}</div>` : ''}</div></div>`),
     ];
 
@@ -364,14 +361,6 @@ async function renderSchedule(v) {
             <div style="margin-left:auto"><button type="button" class="ps-btn pri" data-act="new-s">+ 일정 추가</button></div>
         </div>
 
-        <div class="ps-stats">
-            ${stat('일정', `${todays.length}건`, todays.length ? `완료 ${doneCnt}건` : '등록된 일정 없음', '', '')}
-            ${stat('작업 기록', `${logs.length}건`, '작업 내역 보기 ›', 'go-logs', '')}
-            ${stat('입고 예정', `${incoming.length}건`, late.length ? `지난 미입고 ${late.length}건` : '발주 보기 ›', 'go-order', late.length ? '#E08A00' : '')}
-            ${stat('연차', `${offs.length}명`, offs.length ? esc(offs.map(l => empName(l.employee_id)).join(', ')) : '모두 출근', 'go-leave', '')}
-            ${stat('재고 부족', `${low.length}개`, low.length ? '재고 보기 ›' : '부족한 품목 없음', 'go-stock', low.length ? '#F04452' : '')}
-        </div>
-
         <div class="ps-cols">
             <div>
                 <div class="ps-card ps-sec">
@@ -379,23 +368,24 @@ async function renderSchedule(v) {
                     ${todays.length || autoRows.length ? todays.map(schedRow).join('') + autoRows.join('') : '<div class="ps-empty sm">일정이 없어요. 오른쪽 위 "+ 일정 추가"로 넣어 보세요.</div>'}
                 </div>
                 <div class="ps-card ps-sec" style="margin-top:16px">
-                    <div class="ps-sec-h">이날 작업 기록 <span class="ps-mute">${logs.length}건</span></div>
+                    <div class="ps-sec-h">이날 작업 데이터</div>
                     ${logs.length ? logs.map(l => `
                         <div class="ps-li" data-act="open-log" data-id="${l.id}" style="cursor:pointer">
                             <div class="ps-time">${new Date(l.created_at).toTimeString().slice(0, 5)}</div>
                             <span class="ps-badge" style="background:#F2F4F6;color:#4E5968">${esc(l.type)}</span>
                             <div class="ps-li-main"><div class="t">${esc(l.title || '')}</div><div class="s">${esc(l.subtitle || '')}</div></div>
-                        </div>`).join('') : '<div class="ps-empty sm">이날 작업 기록이 없어요.</div>'}
+                        </div>`).join('') : '<div class="ps-empty sm">이날 작업 데이터가 없어요.</div>'}
                 </div>
             </div>
             <div>
                 <div class="ps-card ps-sec">
                     <div class="ps-sec-h">다가오는 7일</div>
                     ${upcoming.length ? upcoming.map(u => `
-                        <div class="ps-li" ${u.act ? `data-act="${u.act}" data-id="${u.id}" style="cursor:pointer"` : ''}>
+                        <div class="ps-li ${u.done ? 'done' : ''}" ${u.act ? `data-act="${u.act}" data-id="${u.id || ''}"${u.sec ? ` data-sec="${u.sec}"` : ''} style="cursor:pointer"` : ''}>
                             <div class="ps-time" style="width:64px">${shortDate(u.date)}</div>
                             ${badge(u.kind, u.label)}
                             <div class="ps-li-main"><div class="t">${u.time ? `<span class="ps-mute">${esc(u.time)}</span> ` : ''}${esc(u.title)}</div>${u.subHtml ? `<div class="s">${u.subHtml}</div>` : u.sub ? `<div class="s">${esc(u.sub)}</div>` : ''}</div>
+                            ${u.sched ? doneBtn(u.id, u.done) : ''}
                         </div>`).join('') : '<div class="ps-empty sm">7일 안에 잡힌 일이 없어요.</div>'}
                 </div>
                 ${late.length ? `
@@ -435,10 +425,10 @@ async function renderSchedule(v) {
     };
 }
 
-function openScheduleEditor(s) {
+function openScheduleEditor(s, opts = {}) {
     refreshDatalists();
-    const isNew = !s;
-    s = s || { date: schedDate, time: '', kind: '납품', title: '', client_name: '', memo: '' };
+    const isNew = !s || !s.id;
+    s = { date: schedDate, time: '', kind: '작업', title: '', client_name: '', memo: '', ...(s || {}) };
     const m = openModal({
         title: isNew ? '일정 추가' : '일정 수정', width: 520, guard: true,
         body: `
@@ -461,7 +451,7 @@ function openScheduleEditor(s) {
         const row = { date: val(m, 'date'), time: val(m, 'time') || null, kind, title: val(m, 'title'), client_name: val(m, 'client_name') || null, memo: val(m, 'memo') || null };
         if (!row.date || !row.title) return alert('날짜와 내용을 입력해 주세요.');
         await saveRow('work_schedules', row, isNew ? null : s.id);
-        m.close(true); toast('일정을 저장했어요'); rerender();
+        m.close(true); toast(opts.savedMsg || '일정을 저장했어요'); rerender();
     };
     const del = m.$('[data-del]');
     if (del) del.onclick = async () => {
@@ -546,7 +536,7 @@ async function renderDocs(v, kind) {
         ${monthly ? `<div class="ps-monthbar"><span class="ps-monthbar-l">월별</span><div class="ps-months" id="psMonths">${months.map(ym => `<button type="button" class="ps-chip ${st.period === ym ? 'on' : ''}" data-act="period" data-k="${ym}">${mLabel(ym)}<span class="n">${mCount(ym)}</span></button>`).join('')}</div></div>` : ''}
         <table class="pc-table">
             <thead><tr><th>번호</th><th>날짜</th><th>${cfg.party}</th><th>품목</th><th style="text-align:right">공급가액</th><th style="text-align:right">세액</th><th style="text-align:right">합계</th>
-                ${hasDue ? `<th>${cfg.due}</th>` : ''}${hasStatus ? '<th>상태</th>' : ''}<th>메모</th><th style="text-align:center;width:72px">인쇄</th></tr></thead>
+                ${hasDue ? `<th>${cfg.due}</th>` : ''}${hasStatus ? '<th>상태</th>' : ''}<th>메모</th><th style="text-align:center;width:${kind === 'statement' ? 150 : 72}px">${kind === 'statement' ? '일정 · 인쇄' : '인쇄'}</th></tr></thead>
             <tbody>
             ${list.length ? list.map(d => `
                 <tr class="pc-row" data-act="open" data-id="${d.id}">
@@ -560,7 +550,7 @@ async function renderDocs(v, kind) {
                     ${hasDue ? `<td style="white-space:nowrap;${d.due_date && d.due_date < t && d.status !== '입고완료' && d.status !== '명세표 전환' ? 'color:#F04452;font-weight:600' : ''}">${dotDate(d.due_date) || '-'}</td>` : ''}
                     ${hasStatus ? `<td>${statusBadge(kind, d.status)}</td>` : ''}
                     <td class="ps-memo-cell" title="${esc((d.extra && d.extra.note) || '')}">${d.extra && d.extra.note ? esc(d.extra.note) : '<span class="ps-mute">-</span>'}</td>
-                    <td style="text-align:center"><button type="button" class="ps-btn sm" data-act="print" data-id="${d.id}">인쇄</button></td>
+                    <td style="text-align:center;white-space:nowrap">${kind === 'statement' ? `<button type="button" class="ps-btn sm" data-act="to-sched" data-id="${d.id}" title="오늘의 일정에 추가">+ 일정</button> ` : ''}<button type="button" class="ps-btn sm" data-act="print" data-id="${d.id}">인쇄</button></td>
                 </tr>`).join('') : `<tr><td colspan="${9 + (hasDue ? 1 : 0) + (hasStatus ? 1 : 0)}" class="ps-empty sm">${all.length ? '조건에 맞는 문서가 없어요.' : `아직 ${cfg.label}가 없어요. "+ 새 ${cfg.label}"로 만들어 보세요.`}</td></tr>`}
             </tbody>
             ${list.length ? `<tfoot><tr><td colspan="4" style="font-weight:700">합계 ${list.length}건</td><td style="text-align:right;font-weight:700">${won(sum.s)}</td><td style="text-align:right;font-weight:700">${won(sum.t)}</td><td style="text-align:right;font-weight:800;color:#3182F6">${won(sum.s + sum.t)}</td><td colspan="${2 + (hasDue ? 1 : 0) + (hasStatus ? 1 : 0)}"></td></tr></tfoot>` : ''}
@@ -578,11 +568,24 @@ async function renderDocs(v, kind) {
         if (a === 'new') openDocEditor(kind, null);
         else if (a === 'open') openDocEditor(kind, store.docs.find(d => d.id === id));
         else if (a === 'print') { e.stopPropagation(); printDoc(kind, store.docs.find(d => d.id === id)); }
+        else if (a === 'to-sched') { e.stopPropagation(); docToSchedule(store.docs.find(d => d.id === id)); }
         else if (a === 'period') { st.period = b.dataset.k; rerender(); }
         else if (a === 'status') { st.status = b.dataset.k; rerender(); }
         else if (a === 'low-order') draftOrderFromLow();
         else if (a === 'company') { e.preventDefault(); pcOpenSection('company'); }
     };
+}
+
+/* 거래명세표 → 오늘의 일정 (납품) */
+async function docToSchedule(d) {
+    if (!d) return;
+    await load.schedules().catch(() => {});
+    const names = (d.items || []).filter(i => i.name).map(i => i.name + (i.qty ? ` ${fmtQty(i.qty)}${i.unit || ''}` : ''));
+    const what = names.length ? names[0] + (names.length > 1 ? ` 외 ${names.length - 1}건` : '') : '';
+    const memo = `거래명세표 ${d.doc_no}`;
+    const dup = store.schedules.find(s => (s.memo || '').includes(memo));
+    if (dup && !confirm(`이 명세표는 ${dotDate(dup.date)} 일정에 이미 있어요. 하나 더 추가할까요?`)) return;
+    openScheduleEditor({ date: today(), kind: '납품', title: [d.client_name, what, '납품'].filter(Boolean).join(' '), client_name: d.client_name || '', memo }, { savedMsg: '오늘의 일정에 추가했어요' });
 }
 
 function calcItems(list, mode) {
@@ -728,7 +731,7 @@ function openDocEditor(kind, doc, preset) {
         if (!cl) { box.innerHTML = head('<span class="de-chip new">새 거래처</span>') + `<div class="ps-mute" style="font-size:13px">저장하면 거래처 목록에 추가돼요. 사업자번호 등은 왼쪽 메뉴 '거래처'에서 넣을 수 있어요.</div>`; return; }
         const kv = (k, v) => `<div class="de-kv"><span>${k}</span><span>${v ? esc(v) : '<span class="ps-mute">-</span>'}</span></div>`;
         box.innerHTML = head('<span class="de-chip">등록됨</span>')
-            + kv('사업자', cl.bizno) + kv('담당', [cl.contact_name, cl.contact_phone].filter(Boolean).join(' ')) + kv('계산서', cl.tax_email);
+            + kv('사업자', cl.bizno) + kv('담당자', cl.contact_name) + kv('연락처', cl.contact_phone) + kv('주소', cl.address) + kv('계산서', cl.tax_email);
     };
     m.$('[name=client_name]').addEventListener('input', showClientInfo);
     showClientInfo();
@@ -957,8 +960,8 @@ async function previewDoc(kind, d) {
 function docHtml(kind, d, autoPrint) {
     const c = store.company || {};
     const cl = clientByName(d.client_name) || {};
-    const clInfo = [cl.bizno ? `등록번호 : ${esc(cl.bizno)}` : '', cl.address ? `주소 : ${esc(cl.address)}` : '', (cl.contact_name || cl.contact_phone) ? `담당 : ${esc([cl.contact_name, cl.contact_phone].filter(Boolean).join(' '))}` : '']
-        .filter(Boolean).map(s => `<div class="ci">${s}</div>`).join('');
+    const clInfo = (cl.bizno ? `<div class="ci">등록번호 : ${esc(cl.bizno)}</div>` : '')
+        + `<div class="ci">담당자 : ${esc(cl.contact_name || '')}</div><div class="ci">연락처 : ${esc(cl.contact_phone || '')}</div><div class="ci">주소 : ${esc(cl.address || '')}</div>`;
     const total = num(d.supply_total) + num(d.tax_total);
     const excl = d.tax_mode !== 'none';
     const title = { statement: '거 래 명 세 표', quote: '견 적 서', order: '발 주 서' }[kind];
@@ -973,8 +976,9 @@ function docHtml(kind, d, autoPrint) {
     const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${title.replace(/ /g, '')} ${esc(d.doc_no)} ${esc(d.client_name || '')}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css">
 <style>
-@page{size:A4;margin:14mm}
-*{box-sizing:border-box}body{font-family:Pretendard,'Malgun Gothic',sans-serif;color:#111;font-size:12px;margin:0}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}body{font-family:Pretendard,'Malgun Gothic',sans-serif;color:#111;font-size:12px;margin:0;padding:14mm}
+@media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 h1{text-align:center;font-size:26px;letter-spacing:6px;margin:0 0 4px}
 .sub{text-align:center;color:#555;margin-bottom:14px}
 .top{display:flex;gap:12px;align-items:stretch;margin-bottom:10px}
@@ -1332,7 +1336,7 @@ async function renderTrash(v) {
     <div class="ps-wrap">
         <div class="ps-head">
             <div class="ps-title">휴지통</div><span class="ps-mute">${trashRows.length}건</span>
-            <span class="ps-mute" style="font-size:14px;margin-left:8px">작업 내역에서 삭제한 기록이에요. 복원하면 작업 내역으로 돌아가요.</span>
+            <span class="ps-mute" style="font-size:14px;margin-left:8px">작업 데이터에서 삭제한 기록이에요. 복원하면 작업 데이터로 돌아가요.</span>
         </div>
         <div class="ps-toolbar">
             <div class="ps-chips">
@@ -1374,7 +1378,7 @@ async function renderTrash(v) {
         await q(sb.from('work_logs').update({ deleted_at: null }).in('id', ids));
         ids.forEach(id => st.sel.delete(id));
         if (typeof refreshLogsCache === 'function') refreshLogsCache().then(() => typeof renderList === 'function' && renderList());
-        toast(`${ids.length}건을 작업 내역으로 복원했어요`); rerender();
+        toast(`${ids.length}건을 작업 데이터로 복원했어요`); rerender();
     };
     const purge = async ids => {
         if (!confirm(`${ids.length}건을 완전히 삭제할까요?\n완전히 삭제하면 사진까지 모두 지워지고 복구할 수 없어요.`)) return;
@@ -1934,6 +1938,176 @@ function openLeaveEditor(l, date) {
         await q(sb.from('work_leaves').delete().eq('id', l.id));
         m.close(true); toast('삭제했어요'); rerender();
     };
+}
+
+/* =====================================================================
+   업체별 배합 (설정) — 거래처·제품별 원료(kg)와 첨가제(투입비율)
+   ===================================================================== */
+const cbState = { client: 'all', q: '' };
+let cbRows = [];
+const loadCB = async () => cbRows = await q(sb.from('work_client_blends').select('*').order('client_name').order('product_name', { nullsFirst: true }));
+const cbTotal = mats => (mats || []).reduce((t, m) => t + num(m.kg), 0);
+const cbKey = (c, p) => `${(c || '').trim()}|${(p || '').trim()}`.toLowerCase();
+const kgTxt = n => `${fmtQty(n)}kg`;
+const gTxt = n => n >= 1000 ? `${fmtQty(Math.round(n / 10) / 100)}kg` : `${fmtQty(Math.round(n * 10) / 10)}g`;
+
+async function renderClientBlends(v) {
+    await Promise.all([loadCB(), loadClients().catch(() => {})]);
+    if (current !== 'cblend') return;
+    const st = cbState, R = cbRows;
+    const clientNames = [...new Set(R.map(r => r.client_name))].sort((a, b) => a.localeCompare(b));
+    const ql = st.q.toLowerCase();
+    const list = R.filter(r => (st.client === 'all' || r.client_name === st.client)
+        && (!ql || [r.client_name, r.product_name, r.memo, ...(r.materials || []).map(m => m.name), ...(r.additives || []).map(a => a.name)].join(' ').toLowerCase().includes(ql)));
+    let rows = '', last = null;
+    list.forEach(r => {
+        if (r.client_name !== last) {
+            rows += `<tr class="pc-group"><td colspan="6">${esc(r.client_name)} <span style="color:#8B95A1;font-weight:600;margin-left:4px">${list.filter(x => x.client_name === r.client_name).length}개</span></td></tr>`;
+            last = r.client_name;
+        }
+        const mats = (r.materials || []).filter(m => m.name), adds = (r.additives || []).filter(a => a.name);
+        rows += `<tr class="pc-row" data-act="open" data-id="${r.id}">
+            <td style="font-weight:700">${esc(r.product_name || '') || '<span class="ps-mute">기본 배합</span>'}</td>
+            <td>${mats.length ? mats.map(m => `${esc(m.name)} <span class="ps-mute">${kgTxt(num(m.kg))}</span>`).join('<br>') : '<span class="ps-mute">-</span>'}</td>
+            <td style="white-space:nowrap;font-weight:700">${mats.length ? kgTxt(cbTotal(mats)) : '-'}</td>
+            <td>${adds.length ? adds.map(a => `${esc(a.name)} <span class="ps-mute">${esc(a.ratio)}</span>`).join('<br>') : '<span class="ps-mute">-</span>'}</td>
+            <td>${esc(r.hardness || '') || '<span class="ps-mute">-</span>'}</td>
+            <td class="memo">${esc(r.memo || '')}</td>
+        </tr>`;
+    });
+    v.innerHTML = `
+    <div class="ps-wrap">
+        <div class="ps-head">
+            <div class="ps-title">업체별 배합</div><span class="ps-mute">${R.length}개</span>
+            <div style="margin-left:auto;display:flex;gap:8px">
+                <button type="button" class="ps-btn" data-act="import">배합 기록에서 가져오기</button>
+                <button type="button" class="ps-btn pri" data-act="new">+ 배합 추가</button>
+            </div>
+        </div>
+        <div class="ps-toolbar">
+            <select class="ps-input" id="psCbClient" style="max-width:240px;background:#fff;border-color:#D1D6DB">
+                <option value="all" ${st.client === 'all' ? 'selected' : ''}>전체 업체 (${R.length})</option>
+                ${clientNames.map(c => `<option value="${esc(c)}" ${st.client === c ? 'selected' : ''}>${esc(c)} (${R.filter(r => r.client_name === c).length})</option>`).join('')}
+            </select>
+            <input class="ps-input" id="psCbSearch" placeholder="업체, 제품, 원료, 첨가제 검색" value="${esc(st.q)}" style="max-width:320px">
+        </div>
+        <table class="pc-table">
+            <thead><tr><th>제품</th><th>원료</th><th>총 원료</th><th>첨가제 (투입비율)</th><th>경도</th><th>메모</th></tr></thead>
+            <tbody>${rows || `<tr><td colspan="6" class="ps-empty sm">${R.length ? '조건에 맞는 배합이 없어요.' : '등록된 업체별 배합이 없어요. "+ 배합 추가"를 누르거나, 지난 배합 기록에서 한 번에 가져올 수 있어요.'}</td></tr>`}</tbody>
+        </table>
+        <div class="ps-hint">업체마다 제품별 배합(원료 kg · 첨가제 투입비율)을 저장해 두는 곳이에요. 제품을 비우면 그 업체의 기본 배합이에요.</div>
+    </div>`;
+    v.querySelector('#psCbClient').onchange = e => { st.client = e.target.value; rerender(); };
+    const search = v.querySelector('#psCbSearch');
+    search.oninput = () => { st.q = search.value.trim(); clearTimeout(search._t); search._t = setTimeout(async () => { await rerender(); const s2 = view().querySelector('#psCbSearch'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } }, 200); };
+    v.onclick = e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        if (b.dataset.act === 'new') openClientBlendEditor(null);
+        else if (b.dataset.act === 'open') openClientBlendEditor(cbRows.find(r => r.id === b.dataset.id));
+        else if (b.dataset.act === 'import') importClientBlends();
+    };
+}
+
+function cbDatalists() {
+    const mk = (id, names) => {
+        let dl = document.getElementById(id);
+        if (!dl) { dl = document.createElement('datalist'); dl.id = id; document.body.appendChild(dl); }
+        dl.innerHTML = [...new Set(names)].filter(Boolean).map(n => `<option value="${esc(n)}">`).join('');
+    };
+    const fromLogs = (typeof loadLogs === 'function' ? loadLogs() : []).filter(l => l.type === '배합' && l.detail);
+    mk('psMatNames', [...(typeof loadMaterials === 'function' ? loadMaterials() : []), ...fromLogs.flatMap(l => (l.detail.원료 || []).map(m => m.이름))]);
+    mk('psAddNames', [...(typeof loadAdditives === 'function' ? loadAdditives() : []), ...fromLogs.flatMap(l => (l.detail.첨가제 || []).map(a => a.이름))]);
+}
+
+function openClientBlendEditor(r) {
+    refreshDatalists(); cbDatalists();
+    const isNew = !r;
+    r = r || { client_name: cbState.client !== 'all' ? cbState.client : '', product_name: '', materials: [], additives: [], hardness: '', memo: '' };
+    let mats = (r.materials || []).map(x => ({ ...x })), adds = (r.additives || []).map(x => ({ ...x }));
+    if (!mats.length) mats.push({}); if (!adds.length) adds.push({});
+    const m = openModal({
+        title: isNew ? '업체별 배합 추가' : '업체별 배합 수정', width: 760, guard: true,
+        body: `
+            <div class="ps-grid4">
+                <div><label class="ps-label">업체</label><input class="ps-input" name="client_name" list="psClients" value="${esc(r.client_name || '')}" placeholder="업체명"></div>
+                <div><label class="ps-label">제품 <span class="ps-mute">(비우면 기본 배합)</span></label><input class="ps-input" name="product_name" value="${esc(r.product_name || '')}" placeholder="예: 치과용 튜브"></div>
+                <div><label class="ps-label">경도 <span class="ps-mute">(선택)</span></label><input class="ps-input" name="hardness" value="${esc(r.hardness || '')}" placeholder="예: 50"></div>
+            </div>
+            <label class="ps-label" style="margin-top:18px">원료 <span class="ps-mute" id="psCbTotal"></span></label>
+            <table class="ps-items" style="margin-top:4px"><thead><tr><th>원료명</th><th style="width:140px;text-align:right">중량 (kg)</th><th style="width:36px"></th></tr></thead><tbody id="psCbMats"></tbody></table>
+            <button type="button" class="ps-btn sm" data-add="mat" style="margin-top:6px">+ 원료 추가</button>
+            <label class="ps-label" style="margin-top:18px">첨가제</label>
+            <table class="ps-items" style="margin-top:4px"><thead><tr><th>첨가제명</th><th style="width:140px;text-align:right">투입비율</th><th style="width:120px;text-align:right">예상 투입량</th><th style="width:36px"></th></tr></thead><tbody id="psCbAdds"></tbody></table>
+            <button type="button" class="ps-btn sm" data-add="add" style="margin-top:6px">+ 첨가제 추가</button>
+            <label class="ps-label" style="margin-top:18px">메모</label><textarea class="ps-input" name="memo" rows="2" placeholder="예: 여름철 경화제 1 줄임">${esc(r.memo || '')}</textarea>`,
+        foot: `${isNew ? '' : '<button type="button" class="ps-btn red" data-del>삭제</button>'}<span style="flex:1"></span>
+               <button type="button" class="ps-btn" data-close>취소</button><button type="button" class="ps-btn pri" data-save>저장</button>`,
+    });
+    const delBtn = i => `<button type="button" class="ps-delrow" data-del-row="${i}" aria-label="줄 삭제">✕</button>`;
+    const read = () => {
+        mats = m.$$('#psCbMats tr').map(tr => ({ name: tr.querySelector('[data-f=name]').value.trim(), kg: tr.querySelector('[data-f=kg]').value.trim() }));
+        adds = m.$$('#psCbAdds tr').map(tr => ({ name: tr.querySelector('[data-f=name]').value.trim(), ratio: tr.querySelector('[data-f=ratio]').value.trim() }));
+    };
+    const calc = () => {
+        read();
+        const total = cbTotal(mats);
+        m.$('#psCbTotal').textContent = total ? `· 총 ${kgTxt(total)}` : '';
+        m.$$('#psCbAdds tr').forEach((tr, i) => { const rt = num(adds[i].ratio); tr.querySelector('[data-f=exp]').textContent = rt && total ? gTxt(rt * total) : '-'; });
+    };
+    const draw = () => {
+        m.$('#psCbMats').innerHTML = mats.map((x, i) => `<tr data-kind="mat"><td><input class="ps-input" data-f="name" list="psMatNames" value="${esc(x.name || '')}" placeholder="원료명"></td><td><input class="ps-input r" data-f="kg" inputmode="decimal" value="${esc(x.kg ?? '')}" placeholder="0"></td><td>${delBtn(i)}</td></tr>`).join('');
+        m.$('#psCbAdds').innerHTML = adds.map((x, i) => `<tr data-kind="add"><td><input class="ps-input" data-f="name" list="psAddNames" value="${esc(x.name || '')}" placeholder="첨가제명"></td><td><input class="ps-input r" data-f="ratio" inputmode="decimal" value="${esc(x.ratio ?? '')}" placeholder="0"></td><td class="r ps-mute" data-f="exp">-</td><td>${delBtn(i)}</td></tr>`).join('');
+        calc();
+    };
+    draw();
+    m.el.addEventListener('input', e => { if (e.target.closest('#psCbMats, #psCbAdds')) calc(); });
+    m.el.addEventListener('click', e => {
+        const a = e.target.closest('[data-add]');
+        if (a) { read(); (a.dataset.add === 'mat' ? mats : adds).push({}); draw(); const tb = m.$(a.dataset.add === 'mat' ? '#psCbMats' : '#psCbAdds'); tb.lastElementChild.querySelector('input').focus(); return; }
+        const d = e.target.closest('[data-del-row]');
+        if (d) { read(); const kind = d.closest('tr').dataset.kind, arr = kind === 'mat' ? mats : adds; arr.splice(+d.dataset.delRow, 1); if (!arr.length) arr.push({}); draw(); }
+    });
+    setTimeout(() => m.$(isNew && !r.client_name ? '[name=client_name]' : '[name=product_name]').focus(), 50);
+    m.$('[data-save]').onclick = async () => {
+        read();
+        const row = {
+            client_name: val(m, 'client_name'), product_name: val(m, 'product_name') || null, hardness: val(m, 'hardness') || null, memo: val(m, 'memo') || null,
+            materials: mats.filter(x => x.name).map(x => ({ name: x.name, kg: x.kg })), additives: adds.filter(x => x.name).map(x => ({ name: x.name, ratio: x.ratio })),
+            updated_at: new Date().toISOString(),
+        };
+        if (!row.client_name) return alert('업체를 입력해 주세요.');
+        if (!row.materials.length && !row.additives.length) return alert('원료나 첨가제를 하나 이상 입력해 주세요.');
+        if (cbRows.some(x => x.id !== r.id && cbKey(x.client_name, x.product_name) === cbKey(row.client_name, row.product_name))) return alert('같은 업체·제품의 배합이 이미 있어요. 목록에서 그 배합을 열어 고쳐 주세요.');
+        await saveRow('work_client_blends', row, isNew ? null : r.id);
+        ensureClient(row.client_name);
+        m.close(true); toast('배합을 저장했어요'); rerender();
+    };
+    const del = m.$('[data-del]');
+    if (del) del.onclick = async () => {
+        if (!confirm(`'${r.client_name}${r.product_name ? ' ' + r.product_name : ''}' 배합을 삭제할까요? 되돌릴 수 없어요.\n(작업 데이터의 배합 기록은 그대로 남아요)`)) return;
+        await q(sb.from('work_client_blends').delete().eq('id', r.id));
+        m.close(true); toast('삭제했어요'); rerender();
+    };
+}
+
+/* 지난 배합 기록 → 업체·제품마다 가장 최근 배합을 가져옴 (이미 있는 건 건너뜀) */
+async function importClientBlends() {
+    await loadCB();
+    const logs = (typeof loadLogs === 'function' ? loadLogs() : []).filter(l => l.type === '배합' && l.detail && (l.detail.업체명 || '').trim())
+        .slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const have = new Set(cbRows.map(r => cbKey(r.client_name, r.product_name)));
+    const pick = new Map();
+    logs.forEach(l => { const k = cbKey(l.detail.업체명, l.detail.제품명); if (!have.has(k) && !pick.has(k)) pick.set(k, l); });
+    if (!pick.size) return alert('가져올 새 배합이 없어요. (업체명이 있는 배합 기록 중 아직 등록 안 된 것만 가져와요)');
+    if (!confirm(`배합 기록에서 업체·제품별 최근 배합 ${pick.size}개를 가져올까요?\n이미 등록된 업체·제품은 건너뛰어요.`)) return;
+    const rows = [...pick.values()].map(l => ({
+        client_name: l.detail.업체명.trim(), product_name: (l.detail.제품명 || '').trim() || null,
+        materials: (l.detail.원료 || []).filter(x => x.이름).map(x => ({ name: x.이름, kg: String(x.중량 ?? '') })),
+        additives: (l.detail.첨가제 || []).filter(x => x.이름).map(x => ({ name: x.이름, ratio: String(x.투입비율 ?? '') })),
+        memo: `배합 기록 ${new Date(l.createdAt).toLocaleDateString('ko-KR')}에서 가져옴`,
+    }));
+    await q(sb.from('work_client_blends').insert(rows));
+    toast(`${rows.length}개를 가져왔어요`); rerender();
 }
 
 /* =====================================================================

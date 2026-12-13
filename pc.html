@@ -151,6 +151,27 @@
         #searchInput { padding:10px 14px !important; }
         #listView > main { padding:8px 32px 40px !important; display:block !important; }
         #newRecordBar { display:none !important; }
+        /* 새 작업 기록: 50π는 외경 글자 옆 (12-13) */
+        .pc-lbl50 { display:flex; align-items:center; justify-content:center; gap:4px; height:16.5px; width:100%; }
+        .pc-lbl50 button { height:16px; line-height:16px; }
+        /* 금형 추천 · 자동 계산 안내 */
+        .pc-mold-rec { margin-top:12px; background:#F7F9FC; border:1px solid #E5E8EB; border-radius:14px; padding:12px 14px; }
+        .pc-mold-rec .h { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:#4E5968; margin-bottom:8px; }
+        .pc-mold-rec .h .tag { font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; background:#E8F3FF; color:#1B64DA; }
+        .pc-mold-rec .h .tag.near { background:#FFF4E0; color:#E08A00; }
+        .pc-mold-rec .r { display:flex; align-items:center; gap:10px; padding:8px 10px; background:#fff; border:1px solid #E5E8EB; border-radius:10px; margin-top:6px; }
+        .pc-mold-rec .r .v { font-size:15px; font-weight:800; color:#191F28; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .pc-mold-rec .r .m { flex:1; min-width:0; font-size:12px; color:#8B95A1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .pc-mold-rec .r button { flex-shrink:0; height:30px; padding:0 12px; border-radius:8px; background:#3182F6; color:#fff; font-size:13px; font-weight:700; }
+        .pc-mold-rec .r button.used { background:#E6F7EF; color:#12A26A; }
+        .pc-mold-rec .none { font-size:13px; color:#8B95A1; }
+        .pc-auto-hint { margin-top:8px; font-size:12px; color:#8B95A1; line-height:1.6; }
+        .pc-auto-hint b { color:#1B64DA; font-weight:700; }
+        /* 작업 데이터: 프레스 구분·선택 버튼 숨김, 추가 버튼 (12-13) */
+        #filterContainer .filter-chip[data-filter="프레스"], #selectModeToggleBtn { display:none !important; }
+        #listView > header > div > #pcAddLog { display:flex !important; align-items:center; gap:6px; height:42px; padding:0 18px; border-radius:12px; background:#3182F6; color:#fff; font-size:15px; font-weight:700; box-shadow:0 6px 16px rgba(49,130,246,.22); }
+        #listView > header > div > #pcAddLog:hover { background:#1B64DA; }
+        #listView > header > div > #pcAddLog svg { width:18px; height:18px; }
         #listView { padding-bottom:40px !important; }
 
         .fixed-bottom-bar { left:calc(50% + 116px) !important; max-width:720px !important; }
@@ -240,6 +261,11 @@
         .ps-chk.on { background:#3182F6; border-color:#3182F6; }
         .ps-chk.on svg { opacity:1; }
         .ps-chk-ph { width:22px; flex-shrink:0; }
+        .ps-done { flex-shrink:0; margin-left:auto; height:32px; padding:0 14px; border-radius:9px; font-size:13px; font-weight:700; background:#E8F3FF; color:#1B64DA; white-space:nowrap; transition:background .12s; }
+        .ps-done:hover { background:#D6E9FF; }
+        .ps-done.on { background:#F2F4F6; color:#4E5968; }
+        .ps-done.on:hover { background:#E5E8EB; }
+        .ps-li.done .ps-badge { opacity:.55; }
         .ps-ov { z-index:150; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; padding:24px; }
         .ps-modal { background:#fff; width:100%; max-height:90vh; border-radius:20px; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,.2); }
         .ps-mh { display:flex; align-items:center; justify-content:space-between; padding:18px 24px 12px; border-bottom:1px solid #F2F4F6; }
@@ -500,7 +526,7 @@
         <button type="button" onclick="navigateTo('formView')" style="margin:0 4px 18px;background:#3182F6;color:#fff;font-size:15px;font-weight:700;padding:13px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(49,130,246,.25)"><span style="width:18px;height:18px;display:inline-flex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>새 작업 기록</button>
         <div style="display:flex;flex-direction:column;gap:2px">
             <button type="button" id="pcNavSchedule" class="pc-nav" onclick="pcOpenSection('schedule')"><span class="ic" style="background:#E8F3FF;color:#3182F6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>오늘의 일정</button>
-            <button type="button" id="pcNavList" class="pc-nav" onclick="navigateTo('listView')"><span class="ic" style="background:#E6F7EF;color:#12A26A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span>작업 내역</button>
+            <button type="button" id="pcNavList" class="pc-nav" onclick="navigateTo('listView')"><span class="ic" style="background:#E6F7EF;color:#12A26A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span>작업 데이터</button>
         </div>
         <div class="pc-group">문서</div>
         <div style="display:flex;flex-direction:column;gap:2px">
@@ -518,6 +544,7 @@
             <button type="button" id="pcNavClient" class="pc-nav" onclick="pcOpenSection('clients')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span>거래처</button>
             <button type="button" id="pcNavProducts" class="pc-nav" onclick="pcOpenSection('products')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>품목 관리</button>
             <button type="button" id="pcNavBlend" class="pc-nav" onclick="pcOpenSection('blend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>배합</button>
+            <button type="button" id="pcNavCBlend" class="pc-nav" onclick="pcOpenSection('cblend')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg></span>업체별 배합</button>
             <button type="button" id="pcNavCompany" class="pc-nav" onclick="pcOpenCompany()"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span>회사 정보</button>
             <button type="button" id="pcNavTrash" class="pc-nav" onclick="pcOpenSection('trash')"><span class="ic" style="background:#F2F4F6;color:#4E5968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></span>휴지통</button>
         </div>
@@ -533,8 +560,9 @@
     <!-- ============================================== -->
     <div id="listView" class="page-view active bg-toss-bg pb-[100px]">
         <header class="sticky top-0 bg-toss-bg/90 backdrop-blur-md z-40 px-5 pt-8 pb-2 flex justify-between items-center">
-            <h1 class="text-[24px] font-bold text-toss-text tracking-tight">작업 내역</h1>
+            <h1 class="text-[24px] font-bold text-toss-text tracking-tight">작업 데이터</h1>
             <div class="flex items-center gap-2">
+                <button type="button" id="pcAddLog" onclick="navigateTo('formView')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>추가</button>
                 <button type="button" onclick="openManageMenu()" class="w-10 h-10 flex items-center justify-center bg-white border border-toss-border rounded-full shadow-sm active:scale-95 transition-transform text-[18px] leading-none">⚙️</button>
                 <button onclick="navigateTo('formView')" class="w-10 h-10 flex items-center justify-center bg-toss-blue rounded-full shadow-sm active:scale-95 transition-transform">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -674,9 +702,8 @@
                                         <input type="text" id="moldInnerDia" inputmode="decimal" placeholder="0" class="w-full h-[44px] bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-lg p-0 text-center focus:bg-toss-blueLight focus:outline-none transition-colors text-[14px]">
                                     </div>
                                     <div class="flex flex-col items-center justify-center gap-1.5 w-full">
-                                        <label class="text-[11px] font-semibold text-toss-sub text-center tracking-tighter whitespace-nowrap w-full block">외경</label>
+                                        <div class="pc-lbl50"><label class="text-[11px] font-semibold text-toss-sub tracking-tighter whitespace-nowrap">외경</label><button type="button" id="moldOuterDia50piBtn" class="text-[10px] font-semibold text-toss-blue bg-toss-blueLight rounded-md px-1.5 active:opacity-70 transition-opacity">50π</button></div>
                                         <input type="text" id="moldOuterDia" inputmode="decimal" placeholder="0" class="w-full h-[44px] bg-toss-bg text-toss-text placeholder-toss-placeholder rounded-lg p-0 text-center focus:bg-toss-blueLight focus:outline-none transition-colors text-[14px]">
-                                        <button type="button" id="moldOuterDia50piBtn" class="text-[10px] font-semibold text-toss-blue bg-toss-blueLight rounded-md px-2 py-0.5 active:opacity-70 transition-opacity">50π</button>
                                     </div>
                                 </div>
                             </div>
@@ -699,6 +726,7 @@
                             </div>
                         </div>
 
+                        <div id="pcMoldRec" class="pc-mold-rec" hidden></div>
                         <!-- 수축률, 치수값 및 경도 선택 -->
                         <div class="grid grid-cols-2 gap-3 mt-3">
                             <div class="flex flex-col gap-2">
@@ -753,6 +781,7 @@
                             </div>
                         </div>
 
+                        <div id="pcAutoCalcHint" class="pc-auto-hint" hidden></div>
                         <div class="grid grid-cols-2 gap-3 mt-3 hidden" id="workCalcSummary">
                             <div class="bg-toss-blueLight rounded-xl p-3 flex flex-col gap-0.5">
                                 <span class="text-[12px] font-semibold text-toss-blue">총 작업시간</span>
@@ -3853,6 +3882,114 @@ document.addEventListener('keydown', e => {
     if (document.getElementById('formView').classList.contains('active')) navigateTo('listView');
 });
 
+/* ===== 새 작업 기록: 제품명 치수 → 내경·외경·길이, 금형 추천, 생산시간·제품무게 계산 (12-13) ===== */
+(function () {
+    const $ = id => document.getElementById(id);
+    const N = v => { const m = String(v == null ? '' : v).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
+    const fmt = (n, d = 2) => String(Math.round(n * 10 ** d) / 10 ** d);
+    const DIM_RE = /(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)(?:\s*[*xX×]\s*(\d+(?:\.\d+)?))?/;
+    const parseDims = name => { const m = String(name || '').match(DIM_RE); return m ? { i: +m[1], o: +m[2], l: m[3] != null ? +m[3] : NaN } : null; };
+    const DENSITY = 1.3;   /* 실리콘 비중 (g/cm³) — 12-13 사용자 지정 */
+
+    /* 자동으로 넣은 값만 다시 덮어씀: 직접 고친 값·불러온 값은 그대로 */
+    const canAuto = el => el && (!el.value.trim() || el.value === el.dataset.autoVal);
+    const setAuto = (el, v) => { if (!el || !canAuto(el)) return false; el.value = v; el.dataset.autoVal = v; return true; };
+
+    /* 지난 압출 기록 → 제품 치수 + 금형 + 생산시간 + 무게 */
+    function pastRows() {
+        const logs = typeof loadLogs === 'function' ? loadLogs() : [];
+        return logs.filter(l => l.type === '압출' && l.detail).map(l => {
+            const d = l.detail, pd = parseDims(d.제품명) || {};
+            const i = isNaN(N(d.내경)) ? pd.i : N(d.내경);
+            const o = isNaN(N(d.외경)) ? pd.o : N(d.외경);
+            const len = isNaN(N(d.길이)) ? pd.l : N(d.길이);
+            return { i, o, len, mi: (d.금형내경 || '').trim(), mo: (d.금형외경 || '').trim(), t: N(d.생산량), unit: d.생산시간단위 || '초', w: N(d.제품무게), name: d.제품명 || '', date: l.createdAt };
+        }).filter(r => !isNaN(r.i) && !isNaN(r.o));
+    }
+    const median = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+    const shortD = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+
+    function moldRec() {
+        const box = $('pcMoldRec'); if (!box) return;
+        const i = N($('innerDia').value), o = N($('outerDia').value);
+        if (isNaN(i) || isNaN(o)) { box.hidden = true; return; }
+        const rows = pastRows().filter(r => r.mi || r.mo).map(r => ({ ...r, dist: Math.abs(r.i - i) + Math.abs(r.o - o) }));
+        const group = rs => {
+            const groups = new Map();
+            rs.forEach(r => {
+                const key = `${r.mi}|${r.mo}`;
+                const g = groups.get(key) || { mi: r.mi, mo: r.mo, n: 0, dist: Infinity, last: '', names: new Set() };
+                g.n++; g.dist = Math.min(g.dist, r.dist); if (!g.last || r.date > g.last) g.last = r.date; g.names.add(r.name || `${r.i}*${r.o}`);
+                groups.set(key, g);
+            });
+            return [...groups.values()];
+        };
+        const exact = group(rows.filter(r => r.dist < 0.01)).sort((a, b) => b.n - a.n || String(b.last).localeCompare(String(a.last)));
+        const near = exact.length ? [] : group(rows.filter(r => r.dist <= 3)).sort((a, b) => a.dist - b.dist || b.n - a.n).slice(0, 3);
+        const list = exact.length ? exact.slice(0, 3) : near;
+        const cur = `${$('moldInnerDia').value.trim()}|${$('moldOuterDia').value.trim()}`;
+        box.hidden = false;
+        box.innerHTML = `<div class="h">금형 추천 <span class="tag ${exact.length ? '' : 'near'}">${exact.length ? `${fmt(i)}*${fmt(o)} 같은 치수 기록` : '비슷한 치수 기록'}</span></div>`
+            + (list.length ? list.map((g, k) => `<div class="r"><span class="v">내경 ${g.mi || '-'} · 외경 ${g.mo || '-'}</span><span class="m">${[...g.names].slice(0, 3).join(', ')} · ${g.n}회 · 최근 ${shortD(g.last)}</span>`
+                + `<button type="button" data-k="${k}" class="${`${g.mi}|${g.mo}` === cur ? 'used' : ''}">${`${g.mi}|${g.mo}` === cur ? '적용됨' : '적용'}</button></div>`).join('')
+              : `<div class="none">이 치수와 비슷한 지난 금형 기록이 없어요.</div>`);
+        box.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => {
+            const g = list[+b.dataset.k];
+            $('moldInnerDia').value = g.mi; $('moldOuterDia').value = g.mo; moldRec();
+        });
+    }
+
+    function autoCalc() {
+        const hint = $('pcAutoCalcHint');
+        const i = N($('innerDia').value), o = N($('outerDia').value), L = N($('lengthVal').value);
+        const unit = ($('productionTimeUnit') || {}).value || '초';
+        const len = unit === 'm' ? 1000 : L;          /* 1m당이면 1000mm 기준 */
+        if (isNaN(i) || isNaN(o) || o <= i || isNaN(len) || len <= 0) { if (hint) hint.hidden = true; return; }
+        const rows = pastRows();
+        const density = DENSITY;
+        const weight = Math.PI / 4 * (o * o - i * i) * len / 1000 * density;
+        /* 속도(mm/초): 지난 기록 길이 ÷ 생산시간, 외경이 비슷한(±2) 기록 우선 */
+        const sp = rows.filter(r => r.t > 0 && r.len > 0 && r.unit !== 'm');
+        const close = sp.filter(r => Math.abs(r.o - o) <= 2);
+        const speed = median((close.length ? close : sp).map(r => r.len / r.t));
+        const time = !isNaN(speed) && speed > 0 ? len / speed : NaN;
+        let changed = false;
+        changed = setAuto($('productWeight'), fmt(weight, weight < 10 ? 2 : 1)) || changed;
+        if (!isNaN(time)) changed = setAuto($('productionQty'), fmt(time, 1)) || changed;
+        if (changed && typeof updateWorkCalcSummary === 'function') updateWorkCalcSummary();
+        if (hint) {
+            hint.hidden = false;
+            hint.innerHTML = `치수로 계산 · 제품무게 = 단면적 × ${unit === 'm' ? '1m' : '길이'} × 비중 <b>${fmt(density)}</b>`
+                + (isNaN(time) ? ' · 생산시간은 지난 기록이 없어 계산하지 않았어요' : ` · 생산시간 = ${unit === 'm' ? '1m' : '길이'} ÷ 지난 기록 속도 <b>${Math.round(speed)}mm/초</b> (${(close.length ? close : sp).length}건)`)
+                + ' — 직접 고친 값은 바꾸지 않아요.';
+        }
+    }
+
+    function onName() {
+        const d = parseDims($('productName').value);
+        if (d) {
+            setAuto($('innerDia'), String(d.i));
+            setAuto($('outerDia'), String(d.o));
+            if (!isNaN(d.l)) setAuto($('lengthVal'), String(d.l));
+        }
+        onDims();
+    }
+    function onDims() { moldRec(); autoCalc(); }
+
+    const bind = () => {
+        if (!$('productName')) return;
+        $('productName').addEventListener('input', onName);
+        ['innerDia', 'outerDia', 'lengthVal'].forEach(id => $(id).addEventListener('input', onDims));
+        ['moldInnerDia', 'moldOuterDia'].forEach(id => $(id).addEventListener('input', moldRec));
+        const pi = $('moldOuterDia50piBtn'); if (pi) pi.addEventListener('click', () => setTimeout(moldRec, 0));
+        document.querySelectorAll('.production-time-unit-btn').forEach(b => b.addEventListener('click', () => setTimeout(autoCalc, 0)));
+        /* 새 기록·수정 화면을 열 때마다 추천·안내를 다시 그림 (값은 건드리지 않음) */
+        new MutationObserver(() => { if ($('formView').classList.contains('active')) setTimeout(() => { moldRec(); const h = $('pcAutoCalcHint'); if (h) h.hidden = true; }, 0); })
+            .observe($('formView'), { attributes: true, attributeFilter: ['class'] });
+    };
+    bind();
+})();
+
 /* ===== 반응형: 좁은 화면 메뉴 · 상단 제목 · 표 가로 스크롤 ===== */
 function pcDrawer(open) { document.body.classList.toggle('pc-drawer', !!open); }
 document.getElementById('pcSidebar').addEventListener('click', e => {
@@ -3866,7 +4003,7 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
         let label = '';
         const nav = document.querySelector('#pcSidebar .pc-nav.active');
         if (document.getElementById('formView')?.classList.contains('active')) label = '작업 기록';
-        else if (document.getElementById('listView')?.classList.contains('active')) label = '작업 내역';
+        else if (document.getElementById('listView')?.classList.contains('active')) label = '작업 데이터';
         else if (nav) label = nav.textContent.trim();
         label = label || '실리콘 작업';
         if (t.textContent !== label) t.textContent = label;
@@ -3892,6 +4029,6 @@ window.addEventListener('resize', () => { if (innerWidth > 1024) pcDrawer(false)
 })();
 </script>
 <!-- 오늘의 일정·거래명세표·견적서·발주·재고·직원 연차 (작업앱/pc-sections.js) -->
-<script src="pc-sections.js?v=202612131001"></script>
+<script src="pc-sections.js?v=202612131053"></script>
 </body>
 </html>
