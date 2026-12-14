@@ -522,7 +522,6 @@ function openScheduleEditor(s, opts = {}) {
             <label class="ps-label">날짜</label><input type="date" class="ps-input" name="date" value="${esc(s.date)}">
             <label class="ps-label">구분</label>
             <div class="ps-seg" id="psKindSeg">${SCHED_KINDS.map(k => `<button type="button" data-k="${k}" class="${k === s.kind ? 'on' : ''}">${k}</button>`).join('')}</div>
-            <label class="ps-label">거래처 <span class="ps-mute">(선택)</span></label><input class="ps-input" name="client_name" list="psClients" value="${esc(s.client_name || '')}">
             <label class="ps-label">내용</label><input class="ps-input" name="title" value="${esc(s.title)}" placeholder="예: 4*7*290_1,000EA 납품">
             <label class="ps-label">메모</label><textarea class="ps-input" name="memo" rows="2">${esc(s.memo || '')}</textarea>`,
         foot: `${isNew ? '' : '<button type="button" class="ps-btn red" data-del>삭제</button>'}<span style="flex:1"></span>
@@ -530,9 +529,9 @@ function openScheduleEditor(s, opts = {}) {
     });
     let kind = s.kind;
     m.$('#psKindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; m.$$('#psKindSeg button').forEach(x => x.classList.toggle('on', x === b)); };
-    setTimeout(() => m.$(isNew && !s.client_name ? '[name=client_name]' : '[name=title]').focus(), 50);
+    setTimeout(() => m.$('[name=title]').focus(), 50);
     m.$('[data-save]').onclick = async () => {
-        const row = { date: val(m, 'date'), time: s.time || null, kind, title: val(m, 'title'), client_name: val(m, 'client_name') || null, memo: val(m, 'memo') || null };
+        const row = { date: val(m, 'date'), time: s.time || null, kind, title: val(m, 'title'), client_name: s.client_name || null, memo: val(m, 'memo') || null };
         if (!row.date || !row.title) return alert('날짜와 내용을 입력해 주세요.');
         await saveRow('work_schedules', row, isNew ? null : s.id);
         m.close(true); toast(opts.savedMsg || '일정을 저장했어요'); rerender();
